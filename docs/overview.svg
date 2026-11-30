@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" font-family="Helvetica, Arial, sans-serif">
+  <title>How TV IR Bridge works</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <rect width="760" height="340" rx="14" fill="#ffffff"/>
+
+  <!-- TV -->
+  <rect x="24" y="130" width="150" height="80" rx="10" fill="#eef3fb" stroke="#4a6fa5" stroke-width="2"/>
+  <text x="99" y="166" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f3a63">LG webOS TV</text>
+  <text x="99" y="186" text-anchor="middle" font-size="12" fill="#1f3a63">power, volume, mute</text>
+
+  <!-- Bridge -->
+  <rect x="290" y="120" width="180" height="100" rx="12" fill="#fff4e8" stroke="#d9822b" stroke-width="2.5"/>
+  <text x="380" y="160" text-anchor="middle" font-size="16" font-weight="bold" fill="#7a3d00">TV IR Bridge</text>
+  <text x="380" y="180" text-anchor="middle" font-size="12" fill="#7a3d00">ESP32-S3 + e-Paper</text>
+  <text x="380" y="198" text-anchor="middle" font-size="12" fill="#7a3d00">display</text>
+
+  <!-- Amplifier -->
+  <rect x="586" y="130" width="150" height="80" rx="10" fill="#2b2b2b"/>
+  <text x="661" y="166" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Amplifier</text>
+  <text x="661" y="186" text-anchor="middle" font-size="12" fill="#ddd">Cambridge 540R</text>
+
+  <!-- Apple Home -->
+  <rect x="300" y="20" width="160" height="50" rx="10" fill="#f1f1f1" stroke="#777" stroke-width="2"/>
+  <text x="380" y="50" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Apple Home</text>
+
+  <!-- Home Assistant -->
+  <rect x="200" y="270" width="170" height="50" rx="10" fill="#eaf6fb" stroke="#3a8fb7" stroke-width="2"/>
+  <text x="285" y="293" text-anchor="middle" font-size="14" font-weight="bold" fill="#14506d">Home Assistant</text>
+  <text x="285" y="310" text-anchor="middle" font-size="11" fill="#14506d">optional</text>
+
+  <!-- Browser -->
+  <rect x="390" y="270" width="170" height="50" rx="10" fill="#f3f0fa" stroke="#7a5ea8" stroke-width="2"/>
+  <text x="475" y="293" text-anchor="middle" font-size="14" font-weight="bold" fill="#3f2a66">Web browser</text>
+  <text x="475" y="310" text-anchor="middle" font-size="11" fill="#3f2a66">setup and tests</text>
+
+  <!-- Arrows -->
+  <g stroke="#555" stroke-width="2" fill="none">
+    <path d="M174 170 H 286" marker-end="url(#arrow)"/>
+    <path d="M470 170 H 582" marker-end="url(#arrow)"/>
+    <path d="M380 74 V 116" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M330 266 V 224" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M430 266 V 224" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Labels -->
+  <g font-size="12" fill="#333" text-anchor="middle">
+    <text x="230" y="160">WiFi</text>
+    <text x="230" y="190">TV events</text>
+    <text x="526" y="160">IR signal</text>
+    <text x="526" y="190">cable or LED</text>
+    <text x="410" y="99" text-anchor="start">HomeKit</text>
+    <text x="300" y="249" text-anchor="end">MQTT</text>
+    <text x="460" y="249" text-anchor="start">HTTP</text>
+  </g>
+</svg>

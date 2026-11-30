@@ -26,21 +26,7 @@ Every build produces, in `.pio/build/<environment>/`:
 
 ## Structure
 
-```mermaid
-flowchart TB
-    subgraph TV["TV integrations"]
-        LG["tv_lg_webos.cpp"]
-    end
-    LG -- "TvEvents" --> MAIN["main.cpp<br/>startup, HomeKit, button"]
-    MAIN --> AMP["amp.cpp<br/>amplifier actions,<br/>volume limit, off guard"]
-    AMP --> IR["ir_sender.h<br/>RMT, direct or modulated"]
-    AMP --> STATE["state.cpp<br/>shared state, event log"]
-    STATE --> DISP["display.cpp + screens.cpp<br/>e-Paper, own task"]
-    STATE --> MQTT["mqtt.cpp + ha_discovery.cpp<br/>Home Assistant"]
-    WEB["web.cpp + web/index.html<br/>interface and API"] --> AMP
-    MQTT --> AMP
-    MAIN --> SET["settings.cpp<br/>NVS"]
-```
+<p align="center"><img src="structure.svg" width="760" alt="Firmware structure: TV integrations, main.cpp, web.cpp and mqtt.cpp all call amp.cpp, which drives ir_sender.h and updates state.cpp; display.cpp and screens.cpp read the state in their own task; settings.cpp is read by all."></p>
 
 | File | Content |
 | --- | --- |

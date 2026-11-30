@@ -36,14 +36,7 @@ It was built for a Cambridge Audio 540R connected to an LG TV, but the amplifier
 
 ## How it works
 
-```mermaid
-flowchart LR
-    TV["LG webOS TV"] -- "WiFi: power,<br/>volume, mute" --> B["TV IR Bridge<br/>ESP32-S3 + e-Paper"]
-    B -- "IR signal over a cable<br/>(or an IR LED)" --> AMP["Amplifier<br/>Cambridge 540R"]
-    HOME["Apple Home"] <-- "HomeKit" --> B
-    HA["Home Assistant<br/>(optional)"] <-- "MQTT" --> B
-    WEB["Browser"] <-- "setup" --> B
-```
+<p align="center"><img src="docs/overview.svg" width="760" alt="How it works: the LG webOS TV sends power, volume and mute events over WiFi to TV IR Bridge (ESP32-S3 with e-Paper display), which sends the IR signal to the amplifier over a cable or an LED. Apple Home talks to the bridge over HomeKit, Home Assistant over MQTT (optional), the web browser over HTTP."></p>
 
 The bridge connects to the TV over WiFi and listens to its events. When the TV turns on or off, changes volume or mutes, the bridge sends the matching command to the amplifier: over a cable plugged into its control input, or with an infrared LED.
 
