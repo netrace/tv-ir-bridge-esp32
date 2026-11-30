@@ -4,10 +4,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Changed
-
-* Everything in English: web interface, display, event log, error messages and documentation.
-
 ## [0.9.0] - 2026-11-30
 
 First public release. It builds and every part has been checked on a computer, but it has not been tried on a real board yet.
