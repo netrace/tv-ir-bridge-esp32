@@ -19,7 +19,7 @@ void LgWebOsSource::begin(const TvConfig &config, const TvEvents &events) {
 
   prefs_.begin("lgtv", false);
   clientKey_ = prefs_.getString("client-key", "");
-  logEvent(clientKey_.length() ? "TV: chiave di pairing presente" : "TV: pairing necessario");
+  logEvent(clientKey_.length() ? "TV: pairing key found" : "TV: pairing needed");
 
   // No CA or fingerprint: the TV certificate is self signed, so it is not verified.
   ws_.beginSSL(config.host, config.port, "/");
@@ -44,7 +44,7 @@ void LgWebOsSource::forgetPairing() {
     p.remove("client-key");
     p.end();
   }
-  logEvent("TV: chiave di pairing cancellata");
+  logEvent("TV: pairing key erased");
 }
 
 void LgWebOsSource::onEvent(WStype_t type, uint8_t *payload, size_t length) {
@@ -100,14 +100,14 @@ void LgWebOsSource::saveKey(const char *key) {
   if (clientKey_ == key) return;
   clientKey_ = key;
   prefs_.putString("client-key", clientKey_);
-  logEvent("TV: autorizzata, chiave salvata");
+  logEvent("TV: authorized, key saved");
 }
 
 void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, data, len);
   if (err) {
-    logEvent("TV: JSON non valido (%s)", err.c_str());
+    logEvent("TV: invalid JSON (%s)", err.c_str());
     return;
   }
 
@@ -123,10 +123,10 @@ void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
       subscribeVolume();
     } else if (strcmp(type, "response") == 0 &&
                strcmp(payload["pairingType"] | "", "PROMPT") == 0) {
-      logEvent("TV: autorizza l'app sullo schermo della TV");
+      logEvent("TV: accept the request on the TV screen");
       if (ev_.prompt) ev_.prompt();
     } else if (strcmp(type, "error") == 0) {
-      logEvent("TV: errore di pairing (%s)", doc["error"] | "sconosciuto");
+      logEvent("TV: pairing error (%s)", doc["error"] | "unknown");
       // A rejected key is useless: drop it so the next attempt asks again.
       if (clientKey_.length()) {
         clientKey_ = "";
@@ -139,7 +139,7 @@ void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
   if (strcmp(id, VOLUME_ID) != 0) return;
 
   if (strcmp(type, "error") == 0) {
-    logEvent("TV: errore sottoscrizione volume (%s)", doc["error"] | "sconosciuto");
+    logEvent("TV: volume subscription error (%s)", doc["error"] | "unknown");
     return;
   }
 

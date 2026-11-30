@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Vulnerabilità di sicurezza
+  - name: Security vulnerability
     url: https://github.com/netrace/tv-ir-bridge-esp32/security/advisories/new
-    about: Segnala le vulnerabilità in privato, non in una issue pubblica.
+    about: Report vulnerabilities privately, not in a public issue.

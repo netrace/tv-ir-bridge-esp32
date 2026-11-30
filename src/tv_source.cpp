@@ -26,7 +26,7 @@ void tvBegin(const TvEvents &events) {
   if (active || !tvConfigured()) return;
   const TvType *type = tvTypeFind(settings.tvType.c_str());
   active = type->create();
-  logEvent("TV: integrazione %s", type->name);
+  logEvent("TV: %s integration", type->name);
   TvConfig config{settings.tvHost.c_str(), settings.tvPort};
   active->begin(config, events);
 }

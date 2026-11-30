@@ -26,10 +26,10 @@ const status = {
   ampOn: true, muted: false, tvConfigured: true, tvConnected: true, tvPairingPrompt: false, tvVolume: 23,
   homekitPaired: true, mqtt: 'connected', passwordSet: true, ip: '192.168.1.57', hostname: 'tv-ir-bridge.local',
   rssi: -58, heap: 182000, uptime: 4300,
-  log: ['00:00:04 WiFi connesso, IP 192.168.1.57', '00:00:05 MQTT connesso a 192.168.1.10',
-    '00:00:05 TV: integrazione LG webOS', '18:42:10 TV accesa', '18:42:10 IR AMP_ON da TV',
-    '18:42:31 IR VOL_UP da TV', '18:42:31 IR VOL_UP da TV', '18:55:02 IR MUTE_ON da Casa',
-    '18:55:09 IR MUTE_OFF da Casa'],
+  log: ['00:00:04 WiFi connected, IP 192.168.1.57', '00:00:05 MQTT connected to 192.168.1.10',
+    '00:00:05 TV: LG webOS integration', '18:42:10 TV on', '18:42:10 IR AMP_ON from TV',
+    '18:42:31 IR VOL_UP from TV', '18:42:31 IR VOL_UP from TV', '18:55:02 IR MUTE_ON from HomeKit',
+    '18:55:09 IR MUTE_OFF from HomeKit'],
 };
 const SAMPLE_LIRCD = `begin remote
   name  EXAMPLE_AMP
@@ -76,12 +76,12 @@ async function shootSections(p, from, to, file) {
 (async () => {
   const browser = await chromium.launch();
   let p = await open(browser, 'light');
-  await shootSections(p, 1, 2, 'web-status.png');      // Stato + Comandi IR
-  await shootSections(p, 4, 4, 'web-settings.png');    // Impostazioni
+  await shootSections(p, 1, 2, 'web-status.png');      // Status + IR commands
+  await shootSections(p, 4, 4, 'web-settings.png');    // Settings
   await p.evaluate(() => { document.getElementById('imp').open = true; });
   await p.fill('#lircd', SAMPLE_LIRCD);
-  await p.click('text=Analizza');
-  await shootSections(p, 3, 3, 'web-device.png');      // Dispositivo, during a lircd import
+  await p.click('text=Analyze');
+  await shootSections(p, 3, 3, 'web-device.png');      // Device, during a lircd import
   await p.close();
   p = await open(browser, 'dark');
   await shootSections(p, 1, 2, 'web-status-dark.png');

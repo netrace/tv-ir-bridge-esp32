@@ -71,18 +71,18 @@ int main(int argc, char **argv) {
   std::vector<Case> cases;
   auto add = [&](const char *name, Screen screen, BridgeState s) { cases.push_back({name, screen, s}); };
 
-  add("01_avvio", SCREEN_BOOT, base);
+  add("01_boot", SCREEN_BOOT, base);
   add("02_wifi_setup", SCREEN_AP, base);
-  add("03_wifi_connessione", SCREEN_WIFI, base);
-  { BridgeState s = base; s.homekitPaired = false; add("04_abbinamento_casa", SCREEN_PAIR, s); }
-  { BridgeState s = base; s.tvConfigured = false; add("05_tv_da_configurare", SCREEN_MAIN, s); }
-  { BridgeState s = base; add("06_spento", SCREEN_MAIN, s); }
-  { BridgeState s = base; s.tvPairingPrompt = true; add("07_autorizza_tv", SCREEN_MAIN, s); }
+  add("03_wifi_connecting", SCREEN_WIFI, base);
+  { BridgeState s = base; s.homekitPaired = false; add("04_homekit_pairing", SCREEN_PAIR, s); }
+  { BridgeState s = base; s.tvConfigured = false; add("05_tv_not_configured", SCREEN_MAIN, s); }
+  { BridgeState s = base; add("06_off", SCREEN_MAIN, s); }
+  { BridgeState s = base; s.tvPairingPrompt = true; add("07_tv_pairing", SCREEN_MAIN, s); }
   { BridgeState s = base; s.ampOn = true; s.tvConnected = true; s.tvVolume = 23; add("08_volume", SCREEN_MAIN, s); }
   { BridgeState s = base; s.ampOn = true; s.tvConnected = true; s.tvVolume = 100; add("09_volume_max", SCREEN_MAIN, s); }
-  { BridgeState s = base; s.ampOn = true; s.tvConnected = true; s.muted = true; s.tvVolume = 23; add("10_muto", SCREEN_MAIN, s); }
-  { BridgeState s = base; s.ampOn = true; add("11_acceso_da_casa", SCREEN_MAIN, s); }
-  { BridgeState s = base; s.wifiConnected = false; add("12_wifi_perso", SCREEN_MAIN, s); }
+  { BridgeState s = base; s.ampOn = true; s.tvConnected = true; s.muted = true; s.tvVolume = 23; add("10_muted", SCREEN_MAIN, s); }
+  { BridgeState s = base; s.ampOn = true; add("11_on_from_homekit", SCREEN_MAIN, s); }
+  { BridgeState s = base; s.wifiConnected = false; add("12_wifi_lost", SCREEN_MAIN, s); }
 
   for (auto &c : cases) {
     GFXcanvas1 canvas(200, 200);

@@ -79,7 +79,7 @@ static void sendOk(const char *message = nullptr, bool reboot = false) {
 
 static bool parseBody(JsonDocument &doc) {
   if (deserializeJson(doc, server.arg("plain"))) {
-    sendError(400, "JSON non valido");
+    sendError(400, "Invalid JSON");
     return false;
   }
   return true;
@@ -87,16 +87,16 @@ static bool parseBody(JsonDocument &doc) {
 
 static bool allowed(Access access) {
   if (!hostAllowed()) {
-    server.send(403, "text/plain", "Host non valido");
+    server.send(403, "text/plain", "Invalid host");
     return false;
   }
   if (access != ACCESS_READ && server.header("X-Bridge") != "1") {
-    sendError(403, "Richiesta non valida");
+    sendError(403, "Invalid request");
     return false;
   }
   if (settings.webPassword.isEmpty()) {
     if (access != ACCESS_CHANGE) return true;
-    sendError(403, "Imposta prima una password");
+    sendError(403, "Set a password first");
     return false;
   }
   if (server.authenticate("admin", settings.webPassword.c_str())) return true;
@@ -181,20 +181,20 @@ static bool inRange(JsonVariantConst v, uint32_t lo, uint32_t hi) {
 static const char *readDevice(JsonObjectConst d) {
   String name = d["name"] | "";
   name.trim();
-  if (name.isEmpty() || name.length() > 40) return "Nome del dispositivo non valido (1-40 caratteri)";
+  if (name.isEmpty() || name.length() > 40) return "Invalid device name (1-40 characters)";
 
   JsonObjectConst pr = d["protocol"];
-  if (!pr) return "Protocollo IR mancante";
+  if (!pr) return "IR protocol missing";
   if (!inRange(pr["headerMark"], 0, 30000) || !inRange(pr["headerSpace"], 0, 30000) ||
       !inRange(pr["trailMark"], 0, 30000))
-    return "Tempi di intestazione o impulso finale non validi (0-30000 us)";
+    return "Invalid header or trailing pulse timing (0-30000 us)";
   if (!inRange(pr["oneMark"], 50, 30000) || !inRange(pr["oneSpace"], 50, 30000) ||
       !inRange(pr["zeroMark"], 50, 30000) || !inRange(pr["zeroSpace"], 50, 30000))
-    return "Tempi dei bit non validi (50-30000 us)";
-  if (!inRange(pr["bits"], 1, 32)) return "Numero di bit non valido (1-32)";
-  if (!inRange(pr["frames"], 1, 5)) return "Ripetizioni non valide (1-5)";
-  if (!inRange(pr["gapUs"], 0, 500000)) return "Pausa non valida (0-500000 us)";
-  if (!inRange(pr["carrierHz"], 20000, 60000)) return "Portante non valida (20000-60000 Hz)";
+    return "Invalid bit timing (50-30000 us)";
+  if (!inRange(pr["bits"], 1, 32)) return "Invalid number of bits (1-32)";
+  if (!inRange(pr["frames"], 1, 5)) return "Invalid frames per command (1-5)";
+  if (!inRange(pr["gapUs"], 0, 500000)) return "Invalid gap (0-500000 us)";
+  if (!inRange(pr["carrierHz"], 20000, 60000)) return "Invalid carrier (20000-60000 Hz)";
 
   IrProtocol p;
   p.headerMark = pr["headerMark"];
@@ -217,9 +217,9 @@ static const char *readDevice(JsonObjectConst d) {
     JsonVariantConst v = c[IR_COMMAND_KEYS[i]];
     codes[i] = 0;
     if (v.isNull()) continue;
-    if (!v.is<uint32_t>()) return "Codice IR non valido";
+    if (!v.is<uint32_t>()) return "Invalid IR code";
     codes[i] = v.as<uint32_t>();
-    if (p.bits < 32 && (codes[i] >> p.bits)) return "Un codice IR ha piu' bit di quelli del protocollo";
+    if (p.bits < 32 && (codes[i] >> p.bits)) return "An IR code has more bits than the protocol";
     present |= 1u << i;
   }
 
@@ -270,14 +270,14 @@ static void handlePostSettings() {
   if (!parseBody(doc)) return;
 
   String type = doc["tvType"] | settings.tvType;
-  if (!tvTypeFind(type.c_str())) return sendError(400, "Tipo di TV sconosciuto");
+  if (!tvTypeFind(type.c_str())) return sendError(400, "Unknown TV type");
   String host = doc["tvHost"] | settings.tvHost;
   host.trim();
   uint16_t port = doc["tvPort"] | settings.tvPort;
   String name = doc["homekitName"] | settings.homekitName;
   name.trim();
-  if (port == 0) return sendError(400, "Porta non valida");
-  if (name.isEmpty() || name.length() > 32) return sendError(400, "Nome non valido (1-32 caratteri)");
+  if (port == 0) return sendError(400, "Invalid port");
+  if (name.isEmpty() || name.length() > 32) return sendError(400, "Invalid name (1-32 characters)");
 
   bool reboot = type != settings.tvType || host != settings.tvHost || port != settings.tvPort ||
                 name != settings.homekitName;
@@ -300,7 +300,7 @@ static void handlePostSettings() {
     if (mqPrefix.isEmpty()) mqPrefix = "homeassistant";
     uint16_t mqPort = doc["mqttPort"] | settings.mqttPort;
     bool mqOn = doc["mqttEnabled"];
-    if (mqOn && mqHost.isEmpty()) return sendError(400, "Indirizzo del broker MQTT mancante");
+    if (mqOn && mqHost.isEmpty()) return sendError(400, "MQTT broker address missing");
     mqttChanged = mqOn != settings.mqttEnabled || mqHost != settings.mqttHost ||
                   mqPort != settings.mqttPort || mqUser != settings.mqttUser ||
                   mqPrefix != settings.mqttPrefix || doc["mqttPassword"].is<const char *>();
@@ -316,7 +316,7 @@ static void handlePostSettings() {
   settings.floodCooldownMs = doc["floodCooldownMs"] | settings.floodCooldownMs;
   if (doc["guardMinutes"].is<int>()) {
     int minutes = doc["guardMinutes"];
-    if (minutes < 1 || minutes > 240) return sendError(400, "Intervallo del controllo non valido (1-240 minuti)");
+    if (minutes < 1 || minutes > 240) return sendError(400, "Invalid off guard interval (1-240 minutes)");
     settings.guardMinutes = minutes;
   }
   settings.guardEnabled = doc["guardEnabled"] | settings.guardEnabled;
@@ -324,7 +324,7 @@ static void handlePostSettings() {
   settings.save();
   ampApplyIrOutput();
   if (mqttChanged) mqttRestart();
-  logEvent("Impostazioni salvate dal web");
+  logEvent("Settings saved from the web");
 
   sendOk(nullptr, reboot);
   if (reboot) schedule("reboot", 1000);
@@ -343,7 +343,7 @@ static void handleIr() {
   else if (!strcmp(cmd, "mute_off")) ampMute(false, FROM_WEB);
   else if (!strcmp(cmd, "amp_toggle")) ampSendRaw(IR_AMP_TOGGLE);
   else if (!strcmp(cmd, "mute_toggle")) ampSendRaw(IR_MUTE_TOGGLE);
-  else return sendError(400, "Comando sconosciuto");
+  else return sendError(400, "Unknown command");
   sendOk();
 }
 
@@ -355,10 +355,10 @@ static void handleAction() {
 
   if (a == "display_refresh") {
     displayForceFull();
-    sendOk("Display aggiornato");
+    sendOk("Display refreshed");
   } else if (a == "tv_forget") {
     tvForgetPairing();
-    sendOk("Accetta la nuova richiesta sulla TV");
+    sendOk("Accept the new request on the TV");
   } else if (a == "ir_defaults") {
     bool modulated = settings.irModulated, inverted = settings.irInverted;
     settings.resetDevice();
@@ -366,18 +366,18 @@ static void handleAction() {
     settings.irInverted = inverted;
     settings.save();
     ampApplyIrOutput();
-    sendOk("Cambridge Audio 540R ripristinato");
+    sendOk("Cambridge Audio 540R restored");
   } else if (a == "homekit_newcode") {
     settings.homekitCode = Settings::randomSetupCode();
     settings.save();
-    logEvent("Nuovo codice HomeKit generato");
-    sendOk("Nuovo codice, riavvio…", true);
+    logEvent("New HomeKit setup code generated");
+    sendOk("New code, restarting…", true);
     schedule("reboot", 1000);
   } else if (a == "reboot" || a == "homekit_unpair" || a == "wifi_reset" || a == "factory") {
-    sendOk("Fatto, riavvio…", true);
+    sendOk("Done, restarting…", true);
     schedule(a.c_str());
   } else {
-    sendError(400, "Azione sconosciuta");
+    sendError(400, "Unknown action");
   }
 }
 
@@ -386,24 +386,24 @@ static void handlePassword() {
   JsonDocument doc;
   if (!parseBody(doc)) return;
   String pwd = doc["password"] | "";
-  if (pwd.length() < 8 || pwd.length() > 64) return sendError(400, "La password deve avere da 8 a 64 caratteri");
+  if (pwd.length() < 8 || pwd.length() > 64) return sendError(400, "The password must be 8 to 64 characters long");
   for (char c : pwd) {
-    if (c < 0x20 || c == 0x7F) return sendError(400, "La password contiene caratteri non validi");
+    if (c < 0x20 || c == 0x7F) return sendError(400, "The password contains invalid characters");
   }
   settings.webPassword = pwd;
   settings.save();
-  logEvent("Password dell'interfaccia web impostata");
-  sendOk("Password salvata");
+  logEvent("Web interface password set");
+  sendOk("Password saved");
 }
 
 static void handleUpdateDone() {
   if (!allowed(ACCESS_CHANGE)) return;
   if (!Update.isFinished() || Update.hasError()) {
-    server.send(500, "text/plain", Update.hasError() ? Update.errorString() : "Nessun firmware ricevuto");
+    server.send(500, "text/plain", Update.hasError() ? Update.errorString() : "No firmware received");
     return;
   }
   server.send(200, "text/plain", "OK");
-  logEvent("Firmware aggiornato dal web");
+  logEvent("Firmware updated from the web");
   schedule("reboot", 1000);
 }
 
@@ -411,7 +411,7 @@ static void handleUpdateUpload() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
     if (!allowedQuiet(ACCESS_CHANGE)) return;
-    logEvent("Aggiornamento firmware: %s", up.filename.c_str());
+    logEvent("Firmware update: %s", up.filename.c_str());
     displayForceFull();
     Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH);
   } else if (up.status == UPLOAD_FILE_WRITE) {
@@ -439,7 +439,7 @@ void webBegin() {
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.collectHeaders(COLLECT_HEADERS, 1);
   server.begin();
-  logEvent("Interfaccia web avviata");
+  logEvent("Web interface started");
 }
 
 void webLoop() {
@@ -452,7 +452,7 @@ void webLoop() {
     if (a == "reboot") {
       ESP.restart();
     } else if (a == "homekit_unpair") {
-      logEvent("Scollegato da Casa");
+      logEvent("Unpaired from HomeKit");
       homeSpan.processSerialCommand("U");  // remove all HomeKit controllers
       ESP.restart();
     } else if (a == "wifi_reset") {

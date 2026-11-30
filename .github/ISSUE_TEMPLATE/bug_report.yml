@@ -1,50 +1,50 @@
-name: Malfunzionamento
-description: Qualcosa non funziona come dovrebbe
+name: Bug report
+description: Something does not work as it should
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Grazie per la segnalazione. Prima di incollare registri togli password, indirizzi e codici di abbinamento.
-        Per le vulnerabilità di sicurezza non usare questo modulo: vedi SECURITY.md.
+        Thanks for the report. Remove passwords, addresses and setup codes before pasting logs.
+        For security vulnerabilities do not use this form: see SECURITY.md.
   - type: input
     id: version
     attributes:
-      label: Versione del firmware
-      description: In fondo all'interfaccia web
+      label: Firmware version
+      description: At the bottom of the web interface
       placeholder: "0.9.0"
     validations:
       required: true
   - type: dropdown
     id: board
     attributes:
-      label: Scheda
+      label: Board
       options:
-        - V2 (8 MB di flash)
-        - V1 (4 MB di flash)
-        - Non so
+        - V2 (8 MB flash)
+        - V1 (4 MB flash)
+        - Not sure
     validations:
       required: true
   - type: input
     id: devices
     attributes:
-      label: TV e amplificatore
+      label: TV and amplifier
       placeholder: "LG OLED55C9, Cambridge Audio 540R via Control Bus"
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: Cosa succede
-      description: Cosa ti aspettavi e cosa succede invece
+      label: What happens
+      description: What you expected and what happens instead
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Come riprodurlo
+      label: How to reproduce
   - type: textarea
     id: log
     attributes:
-      label: Registro eventi o uscita seriale
+      label: Event log or serial output
       render: text

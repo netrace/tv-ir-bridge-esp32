@@ -1,33 +1,33 @@
-# Sicurezza
+# Security
 
-## Segnalare una vulnerabilità
+## Reporting a vulnerability
 
-Non aprire una issue pubblica. Usa la segnalazione privata di GitHub: scheda **Security** del repository, poi **Report a vulnerability**.
+Do not open a public issue. Use GitHub private reporting: the repository **Security** tab, then **Report a vulnerability**.
 
-Indica cosa hai trovato, come riprodurlo e quale versione del firmware hai usato. Riceverai una risposta appena possibile; il progetto è mantenuto nel tempo libero, quindi non ci sono tempi garantiti.
+Describe what you found, how to reproduce it and which firmware version you used. You will get an answer as soon as possible; the project is maintained in spare time, so there are no guaranteed response times.
 
-## Versioni supportate
+## Supported versions
 
-Le correzioni di sicurezza vengono fatte sull'ultima versione pubblicata.
+Security fixes are made on the latest released version.
 
-## Modello di sicurezza
+## Security model
 
-Il bridge è pensato per una **rete domestica fidata** e non va esposto su Internet.
+The bridge is designed for a **trusted home network** and must not be exposed to the Internet.
 
-Protezioni presenti:
+Protections in place:
 
-* password obbligatoria prima di qualsiasi modifica dall'interfaccia web, autenticazione HTTP Basic con utente `admin`;
-* le richieste che modificano qualcosa devono avere l'intestazione `X-Bridge: 1`, che un altro sito non può aggiungere senza un preflight CORS mai concesso (protezione CSRF);
-* risposte solo alle richieste con intestazione `Host` uguale all'IP della scheda o a `tv-ir-bridge.local` (protezione DNS rebinding);
-* rete di configurazione WiFi con password casuale a ogni avvio, chiusa dopo 5 minuti;
-* dati ricevuti da TV, MQTT e web validati prima dell'uso; messaggi WebSocket della TV limitati a 15 KB e comandi MQTT a pochi caratteri;
-* il recupero della password richiede l'accesso fisico (tasto BOOT per 10 secondi).
+* a password is required before any change from the web interface, with HTTP Basic authentication and user `admin`;
+* requests that change something must carry the `X-Bridge: 1` header, which another site cannot add without a CORS preflight that is never approved (CSRF protection);
+* only requests whose `Host` header is the board IP address or `tv-ir-bridge.local` are answered (DNS rebinding protection);
+* the WiFi setup network uses a random password on every boot and closes after 5 minutes;
+* data received from the TV, MQTT and the web is validated before use; TV WebSocket messages are limited to 15 KB and MQTT commands to a few characters;
+* recovering the password requires physical access (BOOT button held for 10 seconds).
 
-Limiti noti:
+Known limits:
 
-* l'interfaccia web usa HTTP senza cifratura: sulla rete locale la password viaggia codificata ma non cifrata;
-* il certificato della TV LG è autofirmato e non viene verificato;
-* MQTT usa la porta 1883 senza TLS: chi può scrivere sul broker può comandare l'amplificatore;
-* password e chiavi sono salvate in chiaro nella memoria della scheda (NVS non cifrata): chi ha la scheda in mano può leggerle;
-* l'aggiornamento del firmware dal web non verifica una firma: è protetto solo dalla password;
-* la console seriale di HomeSpan sulla porta USB permette di cambiare WiFi e abbinamenti a chi ha accesso fisico.
+* the web interface uses plain HTTP: on the local network the password travels encoded, not encrypted;
+* the LG TV certificate is self signed and is not verified;
+* MQTT uses port 1883 without TLS: anyone who can publish to the broker can control the amplifier;
+* passwords and keys are stored in clear in the board memory (unencrypted NVS): anyone holding the board can read them;
+* firmware updates from the web are not signature checked: they are protected by the password only;
+* the HomeSpan serial console on the USB port lets anyone with physical access change WiFi and pairings.

@@ -1,12 +1,12 @@
-# Avvisi di terze parti
+# Third party notices
 
-TV IR Bridge è distribuito con licenza [GPL 3.0 o successiva](LICENSE). Usa le librerie e il codice di terze parti elencati qui sotto, tutti con licenze compatibili.
+TV IR Bridge is distributed under the [GPL 3.0 or later](LICENSE). It uses the third party libraries and code listed below, all under compatible licenses.
 
-## Codice incluso nel repository
+## Code included in this repository
 
-### lgtv2: manifest di pairing webOS
+### lgtv2: webOS pairing manifest
 
-Il file `src/lg_manifest.h` contiene il manifest di pairing del progetto [lgtv2](https://github.com/hobbyquaker/lgtv2), distribuito con licenza MIT:
+The file `src/lg_manifest.h` contains the pairing manifest of the [lgtv2](https://github.com/hobbyquaker/lgtv2) project, distributed under the MIT license:
 
 ```
 The MIT License (MIT)
@@ -33,11 +33,11 @@ SOFTWARE.
 
 ```
 
-## Librerie usate in compilazione
+## Libraries used at build time
 
-Non sono incluse nel repository: PlatformIO le scarica durante la compilazione. Il firmware compilato le contiene.
+They are not included in this repository: PlatformIO downloads them during the build. The compiled firmware contains them.
 
-| Libreria | Versione | Licenza | Progetto |
+| Library | Version | License | Project |
 | --- | --- | --- | --- |
 | HomeSpan | 2.1.x | MIT | https://github.com/HomeSpan/HomeSpan |
 | WebSockets (arduinoWebSockets) | 2.7.x | LGPL 2.1 | https://github.com/Links2004/arduinoWebSockets |
@@ -46,14 +46,14 @@ Non sono incluse nel repository: PlatformIO le scarica durante la compilazione. 
 | Adafruit GFX Library | 2.0.x | BSD | https://github.com/adafruit/Adafruit-GFX-Library |
 | Adafruit BusIO | 1.17.x | MIT | https://github.com/adafruit/Adafruit_BusIO |
 | PubSubClient | 2.8 | MIT | https://github.com/knolleary/pubsubclient |
-| Arduino core per ESP32 | 3.3.x | LGPL 2.1 | https://github.com/espressif/arduino-esp32 |
-| ESP-IDF (compreso il componente qrcode) | 5.x | Apache 2.0 | https://github.com/espressif/esp-idf |
+| Arduino core for ESP32 | 3.3.x | LGPL 2.1 | https://github.com/espressif/arduino-esp32 |
+| ESP-IDF (including the qrcode component) | 5.x | Apache 2.0 | https://github.com/espressif/esp-idf |
 
-Chi distribuisce il firmware compilato deve rispettare anche queste licenze: in particolare la GPL 3.0 di GxEPD2, che richiede di rendere disponibile il codice sorgente, cosa già soddisfatta da questo repository.
+Anyone distributing the compiled firmware must also comply with these licenses: in particular the GPL 3.0 of GxEPD2, which requires making the source code available, already satisfied by this repository.
 
-## Altre fonti
+## Other sources
 
-* **Pin e controller del display**: ricavati dagli esempi e dallo schema elettrico pubblicati da Waveshare per la scheda ESP32-S3-ePaper-1.54. Nessun codice Waveshare è incluso.
-* **Codici IR del Cambridge Audio 540R**: catturati con IrScrutinizer dal telecomando originale.
-* **Sequenza IR**: riprodotta studiando `lib/transmit.c` di [LIRC](https://www.lirc.org/) 0.9.4c (GPL 2.0 o successiva). Nessun codice LIRC è incluso.
-* **Font del display**: FreeSans, inclusi in Adafruit GFX Library e derivati dai font GNU FreeFont (GPL 3.0 con eccezione per i font).
+* **Display pins and controller**: taken from the examples and schematic published by Waveshare for the ESP32-S3-ePaper-1.54 board. No Waveshare code is included.
+* **Cambridge Audio 540R IR codes**: captured with IrScrutinizer from the original remote.
+* **IR sequence**: reproduced by studying `lib/transmit.c` of [LIRC](https://www.lirc.org/) 0.9.4c (GPL 2.0 or later). No LIRC code is included.
+* **Display fonts**: FreeSans, included in Adafruit GFX Library and derived from the GNU FreeFont fonts (GPL 3.0 with font exception).

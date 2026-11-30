@@ -9,7 +9,7 @@
 
 static IrSender ir(IR_PIN);
 
-static const char *const SOURCE_NAMES[] = {"TV", "Casa", "web", "tasto", "Home Assistant", "controllo periodico"};
+static const char *const SOURCE_NAMES[] = {"TV", "HomeKit", "web", "button", "Home Assistant", "off guard"};
 
 static uint32_t floodWindowStart = 0;
 static uint16_t floodCount = 0;
@@ -18,7 +18,7 @@ static uint32_t floodUntil = 0;
 static bool send(IrCommand cmd, AmpSource src) {
   if (!settings.hasIr(cmd)) return false;
   ir.send(settings.ir[cmd]);
-  logEvent("IR %s da %s", IR_COMMAND_NAMES[cmd], SOURCE_NAMES[src]);
+  logEvent("IR %s from %s", IR_COMMAND_NAMES[cmd], SOURCE_NAMES[src]);
   return true;
 }
 
@@ -30,7 +30,7 @@ static void sendDiscreteOrToggle(IrCommand discrete, IrCommand toggle, bool chan
   } else if (settings.hasIr(toggle)) {
     if (changes) send(toggle, src);
   } else {
-    logEvent("Nessun codice IR per %s", IR_COMMAND_NAMES[discrete]);
+    logEvent("No IR code for %s", IR_COMMAND_NAMES[discrete]);
   }
 }
 
@@ -40,13 +40,13 @@ void ampApplyIrOutput() {
 
 void ampBegin() {
   ampApplyIrOutput();
-  if (!ir.begin()) logEvent("IR: inizializzazione RMT fallita");
+  if (!ir.begin()) logEvent("IR: RMT init failed");
 }
 
 void ampSendRaw(IrCommand cmd) {
   if (!settings.hasIr(cmd)) return;
   ir.send(settings.ir[cmd]);
-  logEvent("IR %s (prova)", IR_COMMAND_NAMES[cmd]);
+  logEvent("IR %s (test)", IR_COMMAND_NAMES[cmd]);
 }
 
 // Off guard state
@@ -77,7 +77,7 @@ void ampGuardLoop() {
   guardLast = millis();
   ir.send(settings.ir[IR_AMP_OFF]);
   if (!guardLogged) {
-    logEvent("Controllo periodico: TV spenta, AMP_OFF ripetuto ogni %u min", settings.guardMinutes);
+    logEvent("Off guard: TV is off, repeating AMP_OFF every %u min", settings.guardMinutes);
     guardLogged = true;
   }
   if (stateGet().ampOn) {
@@ -113,7 +113,7 @@ static bool floodAllowed() {
   }
   if (++floodCount > settings.floodMaxEvents) {
     floodUntil = now + settings.floodCooldownMs;
-    logEvent("Volume TV ignorato per %u ms (troppi eventi)", settings.floodCooldownMs);
+    logEvent("TV volume ignored for %u ms (too many events)", settings.floodCooldownMs);
     return false;
   }
   return true;
@@ -122,6 +122,6 @@ static bool floodAllowed() {
 void ampVolume(bool up, AmpSource src) {
   if (src == FROM_TV && !floodAllowed()) return;
   if (!send(up ? IR_VOL_UP : IR_VOL_DOWN, src)) {
-    logEvent("Nessun codice IR per %s", up ? "VOL_UP" : "VOL_DOWN");
+    logEvent("No IR code for %s", up ? "VOL_UP" : "VOL_DOWN");
   }
 }

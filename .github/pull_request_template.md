@@ -1,11 +1,11 @@
-## Cosa cambia
+## What changes
 
-## Come l'ho provato
+## How I tested it
 
-- [ ] compilano entrambe le schede (`pio run -e waveshare_epaper_v2 -e waveshare_epaper_v1`)
-- [ ] provato su una scheda reale (indica quale, con TV e amplificatore)
-- [ ] strumenti di verifica lanciati e immagini in `docs/` aggiornate, se ho toccato schermate, pagina web o Home Assistant
+- [ ] both boards build (`pio run -e waveshare_epaper_v2 -e waveshare_epaper_v1`)
+- [ ] tried on a real board (say which one, with TV and amplifier)
+- [ ] checking tools run and images in `docs/` updated, if I touched screens, the web page or Home Assistant
 
-## Note
+## Notes
 
-- [ ] ho aggiornato `CHANGELOG.md` nella sezione "Non rilasciato"
+- [ ] I updated `CHANGELOG.md` under "Unreleased"

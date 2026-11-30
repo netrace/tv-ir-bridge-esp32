@@ -24,11 +24,11 @@ python3 - <<'PY'
 import glob, os
 from PIL import Image, ImageDraw, ImageFont
 CAPTIONS = {
-    '01_avvio': 'Avvio', '02_wifi_setup': 'Configurazione WiFi', '03_wifi_connessione': 'Connessione WiFi',
-    '04_abbinamento_casa': 'Abbinamento a Casa', '05_tv_da_configurare': 'TV da configurare',
-    '06_spento': 'Amplificatore spento', '07_autorizza_tv': 'Autorizzazione sulla TV', '08_volume': 'Volume della TV',
-    '09_volume_max': 'Volume massimo', '10_muto': 'Muto', '11_acceso_da_casa': 'Acceso da Casa',
-    '12_wifi_perso': 'WiFi perso'}
+    '01_boot': 'Boot', '02_wifi_setup': 'WiFi setup', '03_wifi_connecting': 'Connecting to WiFi',
+    '04_homekit_pairing': 'Apple Home pairing', '05_tv_not_configured': 'TV not configured',
+    '06_off': 'Amplifier off', '07_tv_pairing': 'Accept on the TV', '08_volume': 'TV volume',
+    '09_volume_max': 'Maximum volume', '10_muted': 'Muted', '11_on_from_homekit': 'On from Apple Home',
+    '12_wifi_lost': 'WiFi lost'}
 def font(size):
     for f in ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/System/Library/Fonts/Helvetica.ttc', 'C:/Windows/Fonts/arial.ttf']:
         if os.path.exists(f):

@@ -1,0 +1,167 @@
+# Development
+
+This page is for people who want to change the firmware or contribute. To use it, the [README](../README.md) is enough.
+
+## Building
+
+You need [PlatformIO](https://platformio.org/).
+
+```bash
+pio run
+```
+
+This builds the default environment, `waveshare_epaper_v2`. Available environments:
+
+| Environment | Board | Partitions |
+| --- | --- | --- |
+| `waveshare_epaper_v2` | V2: ESP32-S3-PICO-1-N8R8, 8 MB flash, 8 MB PSRAM | `default_8MB.csv`, two 3.2 MB OTA slots |
+| `waveshare_epaper_v1` | V1: ESP32-S3FH4R2, 4 MB flash, 2 MB PSRAM | `partitions_4mb_ota.csv`, two 1.9 MB OTA slots |
+
+The platform is pinned to pioarduino `55.03.39` (Arduino ESP32 core 3.3), because HomeSpan does not build on core 4 yet. On the V1 the firmware takes about 94% of the slot: large additions should target the V2 first.
+
+Every build produces, in `.pio/build/<environment>/`:
+
+* `firmware.bin`, for updates from the web interface;
+* `firmware.factory.bin`, a complete image to flash at address `0x0` (bootloader, partitions and firmware).
+
+## Structure
+
+```mermaid
+flowchart TB
+    subgraph TV["TV integrations"]
+        LG["tv_lg_webos.cpp"]
+    end
+    LG -- "TvEvents" --> MAIN["main.cpp<br/>startup, HomeKit, button"]
+    MAIN --> AMP["amp.cpp<br/>amplifier actions,<br/>volume limit, off guard"]
+    AMP --> IR["ir_sender.h<br/>RMT, direct or modulated"]
+    AMP --> STATE["state.cpp<br/>shared state, event log"]
+    STATE --> DISP["display.cpp + screens.cpp<br/>e-Paper, own task"]
+    STATE --> MQTT["mqtt.cpp + ha_discovery.cpp<br/>Home Assistant"]
+    WEB["web.cpp + web/index.html<br/>interface and API"] --> AMP
+    MQTT --> AMP
+    MAIN --> SET["settings.cpp<br/>NVS"]
+```
+
+| File | Content |
+| --- | --- |
+| `src/main.cpp` | startup, HomeKit accessory (HomeSpan), TV events, BOOT button |
+| `src/amp.cpp` | every amplifier action goes through here: IR, state, HomeKit, volume event limit, off guard |
+| `src/ir_sender.h`, `src/ir_protocol.h` | IR sender on the RMT peripheral and protocol description |
+| `src/tv_source.h`, `src/tv_source.cpp` | common TV interface and registry of TV types |
+| `src/tv_lg_webos.cpp` | LG webOS integration |
+| `src/lg_manifest.h` | webOS pairing manifest, from the lgtv2 project (MIT) |
+| `src/display.cpp` | e-Paper driver and refresh task |
+| `src/screens.cpp` | screen layouts, without hardware access |
+| `src/web.cpp` | web server, API and access control |
+| `web/index.html` | web page; `tools/build_web.py` compresses it into `src/web_page.h` on every build |
+| `src/mqtt.cpp`, `src/ha_discovery.cpp` | Home Assistant integration |
+| `src/settings.cpp` | settings stored in NVS |
+| `src/state.cpp` | state shared between the parts, event log |
+| `src/board.h` | Waveshare board pins |
+
+Ground rules:
+
+* **One place for actions.** TV, Apple Home, web, button, Home Assistant and the off guard all call the functions in `amp.cpp`, which update IR, state, display, HomeKit and MQTT together.
+* **One main loop.** HomeSpan, the TV client, the web server and MQTT run in `loop()`. Only the display has its own FreeRTOS task, because an e-Paper refresh takes 0.3 to 2 seconds; it reads the state with `stateGet()`, which copies it under a lock.
+* **No allocations on hot paths**, where possible: the board stays on for months.
+
+## Adding a TV type
+
+The TV is a pluggable integration. The rest of the firmware only receives normalized events.
+
+Every integration implements `TvSource` (`src/tv_source.h`) and reports, through `TvEvents`:
+
+| Event | Meaning |
+| --- | --- |
+| `connected` | TV on and ready |
+| `disconnected` | TV off or unreachable |
+| `prompt` | the TV waits for the user to authorize the bridge |
+| `muteChanged(bool)` | mute turned on or off |
+| `volumeLevel(int)` | volume level from 0 to 100, if the TV reports it |
+| `volumeStep(bool)` | one volume step, up (`true`) or down |
+
+To add one:
+
+1. create `src/tv_<type>.h` and `src/tv_<type>.cpp` with a class extending `TvSource`, modelled on `src/tv_lg_webos.cpp`;
+2. add a line to `TV_TYPES` in `src/tv_source.cpp`: identifier, name, default port, whether it offers pairing again, function that creates the object.
+
+The "TV type" menu of the web interface updates by itself.
+
+Requirements for an integration:
+
+* report `disconnected` only once per power off, and `muteChanged` only when the state really changes;
+* `loop()` must not block: no long waits, use non blocking clients or short timeouts;
+* treat data received from the TV as untrusted: limit sizes and validate before use.
+
+## The IR signal
+
+`IrSender` builds the same sequence as lircd (`lib/transmit.c`) for space or pulse encoded remotes: header, bits most significant first, trailing pulse, then the gap. With `CONST_LENGTH` the gap includes the frame.
+
+For the Cambridge 540R: NECx, 4512/4512 µs header, bit 1 = 564/1692 µs, bit 0 = 564/564 µs, 564 µs trailing pulse, 108 ms frame, 38.4 kHz carrier at 50% when the output is modulated.
+
+The `lircd.conf` import runs in the browser (`web/index.html`, functions `parseLircd` and `convert`). It joins `pre_data`, code and `post_data` into a single code of up to 32 bits; with `REVERSE` it reverses each part separately, like lircd; `min_repeat` becomes the number of frames per command.
+
+## MQTT topics
+
+`XXXXXX` are the last 6 hex digits of the board MAC address.
+
+| Topic | Content |
+| --- | --- |
+| `tv-ir-bridge/XXXXXX/status` | `online` / `offline` (last will) |
+| `tv-ir-bridge/XXXXXX/state` | JSON: `{"amp":"ON","mute":"OFF","tv":"on","volume":23,"rssi":-58}` |
+| `tv-ir-bridge/XXXXXX/amp/set` | `ON` / `OFF` |
+| `tv-ir-bridge/XXXXXX/mute/set` | `ON` / `OFF` |
+| `tv-ir-bridge/XXXXXX/volume_up/press` | any payload |
+| `tv-ir-bridge/XXXXXX/volume_down/press` | any payload |
+| `homeassistant/<component>/tv-ir-bridge-XXXXXX/<object>/config` | discovery configs |
+
+The bridge also listens to `homeassistant/status`: when Home Assistant restarts, it publishes configs and state again.
+
+## Web API
+
+All responses are JSON. Requests that change something need the `X-Bridge: 1` header and, once a password is set, HTTP Basic authentication with user `admin`.
+
+| Method and path | Use |
+| --- | --- |
+| `GET /` | web page (gzip compressed) |
+| `GET /api/status` | status, event log |
+| `GET /api/settings` | settings (without passwords) |
+| `POST /api/settings` | save settings and device |
+| `POST /api/ir` | `{"cmd":"vol_up"}`: send a command |
+| `POST /api/action` | `{"action":"reboot"}` and similar |
+| `POST /api/password` | set the password; before one is set, this is the only allowed change |
+| `POST /update` | firmware upload (multipart) |
+
+## Checking tools
+
+They run on a computer, without a board. They need a PlatformIO build done once, for the libraries in `.pio/libdeps`.
+
+| Tool | What it does | Requirements |
+| --- | --- | --- |
+| `tools/preview/render.sh` | builds the screen code on the PC and renders the previews, including `docs/display.png` | `g++`, Python with `Pillow` and `qrcode` |
+| `tools/ha_discovery_test/check.sh` | generates the Home Assistant payloads and checks JSON, sizes and templates | `g++`, Python with `jinja2` |
+| `tools/docs_screenshots/shoot.js` | regenerates the web interface screenshots in `docs/` with example data | Node.js with Playwright |
+
+After changing a screen or the web page, regenerate the images:
+
+```bash
+tools/preview/render.sh && cp tools/preview/out/screens.png docs/display.png
+```
+
+```bash
+node tools/docs_screenshots/shoot.js
+```
+
+## Continuous integration
+
+`.github/workflows/build.yml` builds both boards and runs the checks on every push and pull request. `.github/workflows/release.yml`, on a `v*` tag, builds and attaches `firmware.bin` and `factory.bin` for each board to the release.
+
+To publish a version: update `FW_VERSION` in `src/version.h` and `CHANGELOG.md`, then create the tag.
+
+```bash
+git tag v0.9.0
+```
+
+```bash
+git push origin v0.9.0
+```

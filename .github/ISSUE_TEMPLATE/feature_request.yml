@@ -1,25 +1,25 @@
-name: Proposta
-description: Una funzione nuova, un'altra TV o un altro amplificatore
+name: Feature request
+description: A new feature, another TV or another amplifier
 labels: [enhancement]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: Cosa vorresti
+      label: What would you like
     validations:
       required: true
   - type: textarea
     id: why
     attributes:
-      label: Perché ti serve
+      label: Why you need it
   - type: input
     id: devices
     attributes:
-      label: TV e amplificatore coinvolti, se pertinente
+      label: TV and amplifier involved, if relevant
   - type: checkboxes
     id: help
     attributes:
-      label: Contributo
+      label: Contribution
       options:
-        - label: Posso provarla sul mio hardware
-        - label: Posso contribuire con il codice
+        - label: I can test it on my hardware
+        - label: I can contribute code

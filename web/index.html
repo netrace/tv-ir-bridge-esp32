@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -31,54 +31,54 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <section id="pwbox"><h2 id="pwtitle">Password</h2>
 <p class="note" id="pwnote"></p>
 <form onsubmit="return savePassword(event)" class="row">
-<input name="pw" type="password" autocomplete="new-password" placeholder="almeno 8 caratteri" style="flex:1;min-width:180px">
-<button class="pri">Salva password</button>
+<input name="pw" type="password" autocomplete="new-password" placeholder="at least 8 characters" style="flex:1;min-width:180px">
+<button class="pri">Save password</button>
 </form></section>
 
-<section><h2>Stato</h2>
+<section><h2>Status</h2>
 <div class="grid">
-<div class="tile"><span id="devname">Amplificatore</span><b id="amp">…</b></div>
-<div class="tile"><span>Volume TV</span><b id="vol">…</b></div>
+<div class="tile"><span id="devname">Amplifier</span><b id="amp">…</b></div>
+<div class="tile"><span>TV volume</span><b id="vol">…</b></div>
 <div class="tile"><span>TV</span><b id="tv">…</b></div>
-<div class="tile"><span>Casa (HomeKit)</span><b id="hk">…</b></div>
+<div class="tile"><span>Apple Home</span><b id="hk">…</b></div>
 <div class="tile"><span>Home Assistant</span><b id="mq">…</b></div>
 </div>
 <p id="net" class="note" style="margin-top:12px"></p>
 </section>
 
-<section><h2>Comandi IR</h2>
+<section><h2>IR commands</h2>
 <div class="row">
-<button onclick="ir('amp_on')">Accendi</button><button onclick="ir('amp_off')">Spegni</button>
+<button onclick="ir('amp_on')">Power on</button><button onclick="ir('amp_off')">Power off</button>
 <button onclick="ir('vol_up')">Volume +</button><button onclick="ir('vol_down')">Volume −</button>
-<button onclick="ir('mute_on')">Muto</button><button onclick="ir('mute_off')">Togli muto</button>
-<button id="t_amp_toggle" onclick="ir('amp_toggle')">Toggle accensione</button>
-<button id="t_mute_toggle" onclick="ir('mute_toggle')">Toggle muto</button>
+<button onclick="ir('mute_on')">Mute</button><button onclick="ir('mute_off')">Unmute</button>
+<button id="t_amp_toggle" onclick="ir('amp_toggle')">Power toggle</button>
+<button id="t_mute_toggle" onclick="ir('mute_toggle')">Mute toggle</button>
 </div></section>
 
-<section><h2>Dispositivo</h2>
+<section><h2>Device</h2>
 <form id="dev" onsubmit="return saveDevice(event)">
 <div class="two">
-<div><label>Profilo</label><select id="preset" onchange="applyPreset(this.value)">
-<option value="">Scegli un profilo…</option>
-<option value="cambridge540r">Cambridge Audio 540R (completo)</option>
-<option value="nec">Protocollo NEC (codici da inserire)</option>
-<option value="necx">Protocollo NECx / Samsung (codici da inserire)</option>
-<option value="sony12">Sony SIRC 12 bit (codici da inserire)</option>
-<option value="sony15">Sony SIRC 15 bit (codici da inserire)</option>
-<option value="sony20">Sony SIRC 20 bit (codici da inserire)</option>
+<div><label>Profile</label><select id="preset" onchange="applyPreset(this.value)">
+<option value="">Choose a profile…</option>
+<option value="cambridge540r">Cambridge Audio 540R (complete)</option>
+<option value="nec">NEC protocol (codes to enter)</option>
+<option value="necx">NECx / Samsung protocol (codes to enter)</option>
+<option value="sony12">Sony SIRC 12 bit (codes to enter)</option>
+<option value="sony15">Sony SIRC 15 bit (codes to enter)</option>
+<option value="sony20">Sony SIRC 20 bit (codes to enter)</option>
 </select></div>
-<div><label>Nome del dispositivo</label><input name="devName"></div>
+<div><label>Device name</label><input name="devName"></div>
 </div>
 
-<details id="imp"><summary>Importa da un file lircd.conf</summary>
-<p class="note">Incolla il file del telecomando del tuo apparecchio, per esempio dall'archivio dei telecomandi LIRC. Sono supportati i telecomandi a codifica di spazio o di impulso (NEC, NECx, Sony e simili), non RC5, RC6 o codici raw.</p>
+<details id="imp"><summary>Import from a lircd.conf file</summary>
+<p class="note">Paste the remote control file of your device, for example from the LIRC remotes database. Space and pulse encoded remotes are supported (NEC, NECx, Sony and similar), not RC5, RC6 or raw codes.</p>
 <textarea id="lircd" placeholder="begin remote&#10;  name  ...&#10;end remote"></textarea>
-<div class="row" style="margin-top:8px"><button type="button" onclick="analyze()">Analizza</button></div>
+<div class="row" style="margin-top:8px"><button type="button" onclick="analyze()">Analyze</button></div>
 <div id="impres"></div>
 </details>
 
-<h3>Codici IR</h3>
-<p class="note">Esadecimali, come nel file lircd. Vuoto = tasto non disponibile. Se l'apparecchio ha un solo tasto per accendere e spegnere (o per il muto), lascia vuoti i codici dedicati e usa il toggle: il bridge lo invia solo quando lo stato deve cambiare.</p>
+<h3>IR codes</h3>
+<p class="note">Hexadecimal, as in the lircd file. Empty = key not available. If the device has a single key for power (or for mute), leave the dedicated codes empty and use the toggle: the bridge sends it only when the state has to change.</p>
 <div class="two mono">
 <div><label>AMP_ON</label><input name="amp_on"></div><div><label>AMP_OFF</label><input name="amp_off"></div>
 <div><label>VOL_UP</label><input name="vol_up"></div><div><label>VOL_DOWN</label><input name="vol_down"></div>
@@ -86,84 +86,84 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>AMP_TOGGLE</label><input name="amp_toggle"></div><div><label>MUTE_TOGGLE</label><input name="mute_toggle"></div>
 </div>
 
-<h3>Collegamento</h3>
+<h3>Wiring</h3>
 <div class="two">
-<div><label>Tipo di uscita</label><select name="modulated"><option value="0">Diretta, senza portante (Control Bus)</option><option value="1">Modulata (LED IR o IR Emitter In)</option></select></div>
-<div><label>Polarità</label><select name="inverted"><option value="0">Normale</option><option value="1">Invertita</option></select></div>
+<div><label>Output type</label><select name="modulated"><option value="0">Direct (Control Bus)</option><option value="1">Modulated (LED, IR Emitter In)</option></select></div>
+<div><label>Polarity</label><select name="inverted"><option value="0">Normal</option><option value="1">Inverted</option></select></div>
 </div>
 
-<details><summary>Protocollo (avanzato)</summary>
-<p class="note">Tempi in microsecondi. Si compilano da soli scegliendo un profilo o importando un file lircd.</p>
+<details><summary>Protocol (advanced)</summary>
+<p class="note">Times in microseconds. They are filled in by choosing a profile or importing a lircd file.</p>
 <div class="two">
-<div><label>Intestazione impulso</label><input name="headerMark" type="number"></div><div><label>Intestazione pausa</label><input name="headerSpace" type="number"></div>
-<div><label>Bit 1 impulso</label><input name="oneMark" type="number"></div><div><label>Bit 1 pausa</label><input name="oneSpace" type="number"></div>
-<div><label>Bit 0 impulso</label><input name="zeroMark" type="number"></div><div><label>Bit 0 pausa</label><input name="zeroSpace" type="number"></div>
-<div><label>Impulso finale (0 = nessuno)</label><input name="trailMark" type="number"></div><div><label>Numero di bit</label><input name="bits" type="number"></div>
-<div><label>Pausa tra trame</label><input name="gapUs" type="number"></div><div><label>Trame per comando</label><input name="frames" type="number"></div>
-<div><label>Durata della trama</label><select name="constLength"><option value="1">Costante (la pausa include la trama)</option><option value="0">Variabile (pausa dopo la trama)</option></select></div>
-<div><label>Portante (Hz, solo uscita modulata)</label><input name="carrierHz" type="number"></div>
+<div><label>Header pulse</label><input name="headerMark" type="number"></div><div><label>Header space</label><input name="headerSpace" type="number"></div>
+<div><label>Bit 1 pulse</label><input name="oneMark" type="number"></div><div><label>Bit 1 space</label><input name="oneSpace" type="number"></div>
+<div><label>Bit 0 pulse</label><input name="zeroMark" type="number"></div><div><label>Bit 0 space</label><input name="zeroSpace" type="number"></div>
+<div><label>Trailing pulse (0 = none)</label><input name="trailMark" type="number"></div><div><label>Number of bits</label><input name="bits" type="number"></div>
+<div><label>Gap between frames</label><input name="gapUs" type="number"></div><div><label>Frames per command</label><input name="frames" type="number"></div>
+<div><label>Frame length</label><select name="constLength"><option value="1">Constant (the gap includes the frame)</option><option value="0">Variable (gap after the frame)</option></select></div>
+<div><label>Carrier (Hz, modulated output only)</label><input name="carrierHz" type="number"></div>
 </div>
 </details>
 
-<div class="row" style="margin-top:16px"><button class="pri">Salva dispositivo</button></div>
+<div class="row" style="margin-top:16px"><button class="pri">Save device</button></div>
 </form></section>
 
-<section><h2>Impostazioni</h2>
+<section><h2>Settings</h2>
 <form id="cfg" onsubmit="return save(event)">
 <div class="two">
-<div><label>Tipo di TV</label><select name="tvType" onchange="tvTypeChanged()"></select></div>
-<div><label>IP della TV</label><input name="tvHost" placeholder="192.168.1.20"></div>
-<div><label>Porta</label><input name="tvPort" type="number"></div>
-<div><label>Nome in Casa</label><input name="homekitName"></div>
+<div><label>TV type</label><select name="tvType" onchange="tvTypeChanged()"></select></div>
+<div><label>TV IP address</label><input name="tvHost" placeholder="192.168.1.20"></div>
+<div><label>Port</label><input name="tvPort" type="number"></div>
+<div><label>Name in Apple Home</label><input name="homekitName"></div>
 </div>
 <h3>Home Assistant (MQTT)</h3>
-<p class="note">Facoltativo. Con il rilevamento automatico il dispositivo compare da solo in Home Assistant.</p>
-<label>Integrazione</label><select name="mqttEnabled"><option value="0">Disattivata</option><option value="1">Attiva</option></select>
+<p class="note">Optional. With MQTT discovery the device shows up in Home Assistant by itself.</p>
+<label>Integration</label><select name="mqttEnabled"><option value="0">Disabled</option><option value="1">Enabled</option></select>
 <div class="two">
-<div><label>Broker MQTT</label><input name="mqttHost" placeholder="192.168.1.10"></div>
-<div><label>Porta</label><input name="mqttPort" type="number"></div>
-<div><label>Utente</label><input name="mqttUser" autocomplete="off"></div>
-<div><label>Password</label><input name="mqttPassword" type="password" placeholder="invariata" autocomplete="new-password"></div>
-<div><label>Prefisso discovery</label><input name="mqttPrefix"></div>
+<div><label>MQTT broker</label><input name="mqttHost" placeholder="192.168.1.10"></div>
+<div><label>Port</label><input name="mqttPort" type="number"></div>
+<div><label>User</label><input name="mqttUser" autocomplete="off"></div>
+<div><label>Password</label><input name="mqttPassword" type="password" placeholder="unchanged" autocomplete="new-password"></div>
+<div><label>Discovery prefix</label><input name="mqttPrefix"></div>
 </div>
-<h3>Limite eventi volume dalla TV</h3>
+<h3>TV volume event limit</h3>
 <div class="two">
-<div><label>Eventi massimi per finestra</label><input name="floodMaxEvents" type="number"></div>
-<div><label>Finestra (ms)</label><input name="floodWindowMs" type="number"></div>
-<div><label>Pausa dopo il limite (ms)</label><input name="floodCooldownMs" type="number"></div>
+<div><label>Max events per window</label><input name="floodMaxEvents" type="number"></div>
+<div><label>Window (ms)</label><input name="floodWindowMs" type="number"></div>
+<div><label>Pause after the limit (ms)</label><input name="floodCooldownMs" type="number"></div>
 </div>
-<h3>Spegnimento di sicurezza</h3>
-<p class="note">Mentre la TV è spenta, ripete il comando AMP_OFF a intervalli regolari: rimedia a un comando perso o a un'accensione dal telecomando originale. Funziona solo con un codice AMP_OFF dedicato (un toggle accenderebbe l'apparecchio) e solo con il WiFi connesso.</p>
+<h3>Off guard</h3>
+<p class="note">While the TV is off, repeats AMP_OFF at regular intervals: fixes a lost command or a power on from the original remote. Works only with a dedicated AMP_OFF code (a toggle would switch the device on) and only while WiFi is connected.</p>
 <div class="two">
-<div><label>Controllo</label><select name="guardEnabled"><option value="1">Attivo</option><option value="0">Disattivato</option></select></div>
-<div><label>Ogni (minuti)</label><input name="guardMinutes" type="number" min="1" max="240"></div>
+<div><label>Off guard</label><select name="guardEnabled"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+<div><label>Every (minutes)</label><input name="guardMinutes" type="number" min="1" max="240"></div>
 </div>
-<label>Accensione manuale a TV spenta (Casa, web, tasto, Home Assistant)</label>
-<select name="guardRespectManual"><option value="1">Rispettala: sospendi il controllo finché la TV non si riaccende</option><option value="0">Ignorala: spegni comunque</option></select>
-<div class="row" style="margin-top:16px"><button class="pri">Salva</button></div>
+<label>Manual power on while the TV is off (Apple Home, web, button, Home Assistant)</label>
+<select name="guardRespectManual"><option value="1">Pause until the TV turns on</option><option value="0">Switch off anyway</option></select>
+<div class="row" style="margin-top:16px"><button class="pri">Save</button></div>
 </form></section>
 
-<section><h2>Casa (HomeKit)</h2>
-<p>Codice di abbinamento: <b class="mono" id="code"></b></p>
+<section><h2>Apple Home (HomeKit)</h2>
+<p>Setup code: <b class="mono" id="code"></b></p>
 <div class="row">
-<button onclick="act('homekit_unpair','Scollegare il dispositivo da Casa?')">Scollega da Casa</button>
-<button onclick="act('homekit_newcode','Generare un nuovo codice? Serve un nuovo abbinamento.')">Nuovo codice</button>
+<button onclick="act('homekit_unpair','Unpair the device from Apple Home?')">Unpair from Apple Home</button>
+<button onclick="act('homekit_newcode','Generate a new setup code? The device will need to be paired again.')">New setup code</button>
 </div></section>
 
-<section><h2>Manutenzione</h2>
+<section><h2>Maintenance</h2>
 <div class="row">
-<button id="tvforget" onclick="act('tv_forget','Cancellare l\'autorizzazione della TV?')">Nuovo pairing con la TV</button>
-<button onclick="act('display_refresh')">Pulisci display</button>
-<button onclick="act('reboot','Riavviare?')">Riavvia</button>
-<button class="bad" onclick="act('wifi_reset','Cancellare il WiFi? Il dispositivo creerà la sua rete di configurazione.')">Cambia WiFi</button>
-<button class="bad" onclick="act('factory','Cancellare TUTTO e tornare alle impostazioni di fabbrica?')">Ripristino totale</button>
+<button id="tvforget" onclick="act('tv_forget','Erase the TV authorization?')">Pair the TV again</button>
+<button onclick="act('display_refresh')">Clean display</button>
+<button onclick="act('reboot','Restart?')">Restart</button>
+<button class="bad" onclick="act('wifi_reset','Erase WiFi? The device will open its setup network.')">Change WiFi</button>
+<button class="bad" onclick="act('factory','Erase EVERYTHING and go back to factory settings?')">Factory reset</button>
 </div>
-<h3>Aggiornamento firmware</h3>
-<div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button onclick="upload()">Carica</button></div>
+<h3>Firmware update</h3>
+<div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button onclick="upload()">Upload</button></div>
 <p id="fwp" class="note"></p>
 </section>
 
-<section><h2>Registro eventi</h2><div id="log"></div></section>
+<section><h2>Event log</h2><div id="log"></div></section>
 <p class="note" id="ver"></p>
 </main><div id="msg"></div>
 <script>
@@ -173,8 +173,8 @@ const PROTO=['headerMark','headerSpace','oneMark','oneSpace','zeroMark','zeroSpa
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',3500)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
-function ir(cmd){post('/api/ir',{cmd}).then(()=>{toast('Inviato');refresh()}).catch(e=>toast(e.message))}
-function act(a,q){if(q&&!confirm(q))return;post('/api/action',{action:a}).then(j=>{toast(j.message||'Fatto');if(a=='homekit_newcode')setTimeout(load,1500)}).catch(e=>toast(e.message))}
+function ir(cmd){post('/api/ir',{cmd}).then(()=>{toast('Sent');refresh()}).catch(e=>toast(e.message))}
+function act(a,q){if(q&&!confirm(q))return;post('/api/action',{action:a}).then(j=>{toast(j.message||'Done');if(a=='homekit_newcode')setTimeout(load,1500)}).catch(e=>toast(e.message))}
 function hex(n){return n==null?'':'0x'+n.toString(16).toUpperCase().padStart(8,'0')}
 
 // ---- device profiles (codes only where they are known) ----
@@ -183,27 +183,27 @@ const SONY={headerMark:2400,headerSpace:600,oneMark:1200,oneSpace:600,zeroMark:6
 const PRESETS={
 cambridge540r:{name:'Cambridge Audio 540R',protocol:{headerMark:4512,headerSpace:4512,oneMark:564,oneSpace:1692,zeroMark:564,zeroSpace:564,trailMark:564,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38400},
  codes:{amp_on:0x030302FD,amp_off:0x0303827D,vol_up:0x0303C03F,vol_down:0x0303F807,mute_on:0x030342BD,mute_off:0x0303C23D,amp_toggle:0x030330CF,mute_toggle:null}},
-nec:{name:'Dispositivo NEC',protocol:NECP},
-necx:{name:'Dispositivo NECx',protocol:{...NECP,headerMark:4500,headerSpace:4500}},
-sony12:{name:'Dispositivo Sony',protocol:{...SONY,bits:12}},
-sony15:{name:'Dispositivo Sony',protocol:{...SONY,bits:15}},
-sony20:{name:'Dispositivo Sony',protocol:{...SONY,bits:20}}};
+nec:{name:'NEC device',protocol:NECP},
+necx:{name:'NECx device',protocol:{...NECP,headerMark:4500,headerSpace:4500}},
+sony12:{name:'Sony device',protocol:{...SONY,bits:12}},
+sony15:{name:'Sony device',protocol:{...SONY,bits:15}},
+sony20:{name:'Sony device',protocol:{...SONY,bits:20}}};
 
 function fillDevice(d){const f=$('dev');f.devName.value=d.name;
  for(const k of PROTO)f[k].value=d.protocol[k];f.constLength.value=d.protocol.constLength?'1':'0';
  if(d.codes)for(const k of CMDS)f[k].value=hex(d.codes[k]);
  if(d.modulated!=null)f.modulated.value=d.modulated?'1':'0';if(d.inverted!=null)f.inverted.value=d.inverted?'1':'0'}
 function applyPreset(k){const p=PRESETS[k];if(!p)return;
- if(!p.codes&&!confirm('Il profilo imposta solo il protocollo: i codici vanno inseriti o importati. Continuare?')){$('preset').value='';return}
+ if(!p.codes&&!confirm('This profile sets the protocol only: the codes have to be entered or imported. Continue?')){$('preset').value='';return}
  fillDevice({name:p.name,protocol:p.protocol,codes:p.codes||Object.fromEntries(CMDS.map(c=>[c,null]))});
- toast('Profilo caricato: controlla e salva')}
+ toast('Profile loaded: check it and save')}
 async function saveDevice(e){e.preventDefault();const f=$('dev');const d={name:f.devName.value.trim(),protocol:{},codes:{},
  modulated:f.modulated.value=='1',inverted:f.inverted.value=='1'};
- for(const k of PROTO){const v=parseInt(f[k].value);if(isNaN(v)){toast('Valore non valido: '+k);return false}d.protocol[k]=v}
+ for(const k of PROTO){const v=parseInt(f[k].value);if(isNaN(v)){toast('Invalid value: '+k);return false}d.protocol[k]=v}
  d.protocol.constLength=f.constLength.value=='1';
  for(const k of CMDS){const t=f[k].value.trim();if(!t){d.codes[k]=null;continue}
-  if(!/^(0x)?[0-9a-f]+$/i.test(t)){toast('Codice '+k.toUpperCase()+' non valido');return false}d.codes[k]=parseInt(t,16)}
- try{await post('/api/settings',{device:d});toast('Dispositivo salvato');load()}catch(err){toast(err.message)}return false}
+  if(!/^(0x)?[0-9a-f]+$/i.test(t)){toast('Invalid '+k.toUpperCase()+' code');return false}d.codes[k]=parseInt(t,16)}
+ try{await post('/api/settings',{device:d});toast('Device saved');load()}catch(err){toast(err.message)}return false}
 
 // ---- lircd.conf import ----
 const UNSUPPORTED=['RC5','RC6','SHIFT_ENC','RCMM','XMP','GOLDSTAR','GRUNDIG','BO','SERIAL','RAW_CODES','SPACE_FIRST'];
@@ -223,42 +223,42 @@ function rev(v,n){let o=0n;for(let i=0n;i<n;i++){o=(o<<1n)|((v>>i)&1n)}return o}
 function convert(r){const p=r.p,num=(k,i=0,d=0)=>p[k]&&p[k][i]!=null?Number(p[k][i]):d,warn=[];
  const flags=(p.flags?p.flags.join(''):'').toUpperCase().split('|');
  const bad=flags.filter(f=>UNSUPPORTED.includes(f));
- if(r.raw||bad.length)throw new Error('Codifica non supportata: '+(r.raw?'raw_codes':bad.join(', ')));
- for(const k of ['plead','pre','post','foot'])if(p[k])throw new Error('Parametro "'+k+'" non supportato');
- if(!p.one||!p.zero)throw new Error('Mancano i tempi "one" e "zero"');
+ if(r.raw||bad.length)throw new Error('Unsupported encoding: '+(r.raw?'raw_codes':bad.join(', ')));
+ for(const k of ['plead','pre','post','foot'])if(p[k])throw new Error('Unsupported parameter "'+k+'"');
+ if(!p.one||!p.zero)throw new Error('The "one" and "zero" timings are missing');
  const bits=num('bits'),preB=num('pre_data_bits'),postB=num('post_data_bits'),total=bits+preB+postB;
- if(!bits||total>32)throw new Error('Il codice completo deve avere da 1 a 32 bit (qui '+total+')');
+ if(!bits||total>32)throw new Error('The full code must have 1 to 32 bits (here '+total+')');
  const reverse=flags.includes('REVERSE');
  let pre=p.pre_data?big(p.pre_data[0]):0n,post=p.post_data?big(p.post_data[0]):0n;
  if(reverse){pre=rev(pre,BigInt(preB));post=rev(post,BigInt(postB))}
  const buttons=r.codes.map(c=>{let v=big(c.code);if(reverse)v=rev(v,BigInt(bits));
   const full=(((pre<<BigInt(bits))|v)<<BigInt(postB))|post;return {name:c.name,code:Number(full)}});
- if(p.repeat)warn.push('Il codice di ripetizione breve viene ignorato: ogni trama ripete il codice completo.');
- if((p.toggle_bit&&Number(p.toggle_bit[0]))||(p.toggle_bit_mask&&Number(p.toggle_bit_mask[0])))warn.push('Il bit di alternanza (toggle_bit) non è supportato.');
+ if(p.repeat)warn.push('The short repeat code is ignored: every frame repeats the full code.');
+ if((p.toggle_bit&&Number(p.toggle_bit[0]))||(p.toggle_bit_mask&&Number(p.toggle_bit_mask[0])))warn.push('The toggle bit (toggle_bit) is not supported.');
  const protocol={headerMark:num('header',0),headerSpace:num('header',1),oneMark:num('one',0),oneSpace:num('one',1),
   zeroMark:num('zero',0),zeroSpace:num('zero',1),trailMark:num('ptrail'),bits:total,
   frames:Math.min(5,1+num('min_repeat')),constLength:flags.includes('CONST_LENGTH'),gapUs:num('gap',0,40000),carrierHz:num('frequency',0,38000)};
- return {name:(p.name||['Dispositivo'])[0],protocol,buttons,warn}}
+ return {name:(p.name||['Device'])[0],protocol,buttons,warn}}
 const GUESS={amp_on:/^(KEY_)?(POWER_?ON|PWR_?ON|AMP_?ON|ON)$/,amp_off:/^(KEY_)?(POWER_?OFF|PWR_?OFF|AMP_?OFF|OFF|STANDBY)$/,
  amp_toggle:/^(KEY_)?(POWER|PWR|POWER_?TOGGLE|AMP_?TOGGLE|ON_?OFF|STANDBY_?ON|KEY_SLEEP)$/,
  vol_up:/VOL(UME)?_?(UP|PLUS|\+)|VOLUMEUP/,vol_down:/VOL(UME)?_?(DOWN|DN|MINUS|-)|VOLUMEDOWN/,
  mute_on:/MUTE_?ON/,mute_off:/MUTE_?OFF|UNMUTE/,mute_toggle:/^(KEY_)?(MUTE|MUTING|MUTE_?TOGGLE)$/};
 let imported=null;
 function analyze(){const box=$('impres');box.innerHTML='';imported=null;
- const rs=parseLircd($('lircd').value);if(!rs.length){box.innerHTML='<p class="no">Nessun blocco "begin remote" trovato.</p>';return}
- let html='';if(rs.length>1){html+='<label>Telecomando</label><select id="rsel">'+rs.map((r,i)=>'<option value="'+i+'">'+esc((r.p.name||['?'])[0])+'</option>').join('')+'</select>'}
+ const rs=parseLircd($('lircd').value);if(!rs.length){box.innerHTML='<p class="no">No "begin remote" block found.</p>';return}
+ let html='';if(rs.length>1){html+='<label>Remote</label><select id="rsel">'+rs.map((r,i)=>'<option value="'+i+'">'+esc((r.p.name||['?'])[0])+'</option>').join('')+'</select>'}
  box.innerHTML=html;if(rs.length>1)$('rsel').onchange=()=>showRemote(rs[$('rsel').value]);showRemote(rs[0])}
 function showRemote(r){const box=$('impres');box.querySelectorAll('.imp').forEach(e=>e.remove());const div=document.createElement('div');div.className='imp';
  try{imported=convert(r)}catch(e){imported=null;div.innerHTML='<p class="no">'+esc(e.message)+'</p>';box.appendChild(div);return}
- const opts=['<option value="">nessuno</option>'].concat(imported.buttons.map((b,i)=>'<option value="'+i+'">'+esc(b.name)+'</option>')).join('');
- let h='<p class="note">'+imported.buttons.length+' tasti trovati in "'+esc(imported.name)+'". Scegli quale tasto usare per ogni funzione:</p><div class="two">';
+ const opts=['<option value="">none</option>'].concat(imported.buttons.map((b,i)=>'<option value="'+i+'">'+esc(b.name)+'</option>')).join('');
+ let h='<p class="note">'+imported.buttons.length+' keys found in "'+esc(imported.name)+'". Choose the key to use for each function:</p><div class="two">';
  for(const k of CMDS)h+='<div><label>'+k.toUpperCase()+'</label><select data-k="'+k+'">'+opts+'</select></div>';
- h+='</div>'+imported.warn.map(w=>'<p class="note">'+esc(w)+'</p>').join('')+'<div class="row" style="margin-top:8px"><button type="button" class="pri" onclick="applyImport()">Usa questi codici</button></div>';
+ h+='</div>'+imported.warn.map(w=>'<p class="note">'+esc(w)+'</p>').join('')+'<div class="row" style="margin-top:8px"><button type="button" class="pri" onclick="applyImport()">Use these codes</button></div>';
  div.innerHTML=h;box.appendChild(div);
  for(const k of CMDS){const s=div.querySelector('[data-k="'+k+'"]');const i=imported.buttons.findIndex(b=>GUESS[k].test(b.name.toUpperCase()));if(i>=0)s.value=i}}
 function applyImport(){if(!imported)return;const codes={};
  document.querySelectorAll('#impres [data-k]').forEach(s=>{codes[s.dataset.k]=s.value===''?null:imported.buttons[s.value].code});
- fillDevice({name:imported.name,protocol:imported.protocol,codes});$('preset').value='';toast('Codici importati: controlla e salva il dispositivo')}
+ fillDevice({name:imported.name,protocol:imported.protocol,codes});$('preset').value='';toast('Codes imported: check them and save the device')}
 
 // ---- settings, status ----
 let tvTypes=[];
@@ -276,26 +276,26 @@ async function save(e){e.preventDefault();const f=$('cfg');const b={};
  b.mqttEnabled=f.mqttEnabled.value=='1';if(f.mqttPassword.value)b.mqttPassword=f.mqttPassword.value;
  for(const k of ['tvPort','mqttPort','floodMaxEvents','floodWindowMs','floodCooldownMs','guardMinutes'])b[k]=parseInt(f[k].value);
  b.guardEnabled=f.guardEnabled.value=='1';b.guardRespectManual=f.guardRespectManual.value=='1';
- try{const j=await post('/api/settings',b);f.mqttPassword.value='';toast(j.reboot?'Salvato, riavvio…':'Salvato')}catch(err){toast(err.message)}return false}
+ try{const j=await post('/api/settings',b);f.mqttPassword.value='';toast(j.reboot?'Saved, restarting…':'Saved')}catch(err){toast(err.message)}return false}
 async function refresh(){try{const s=await (await fetch('/api/status')).json();
- $('amp').textContent=!s.ampOn?'Spento':s.muted?'Muto':'Acceso';
+ $('amp').textContent=!s.ampOn?'Off':s.muted?'Muted':'On';
  $('vol').textContent=s.tvVolume>=0?s.tvVolume:'—';
- $('tv').innerHTML=!s.tvConfigured?'<span class="no">Da configurare</span>':s.tvConnected?'<span class="ok">Accesa</span>':s.tvPairingPrompt?'Autorizza sulla TV':'Spenta';
- $('hk').innerHTML=s.homekitPaired?'<span class="ok">Abbinato</span>':'<span class="no">Non abbinato</span>';
+ $('tv').innerHTML=!s.tvConfigured?'<span class="no">Not configured</span>':s.tvConnected?'<span class="ok">On</span>':s.tvPairingPrompt?'Accept on the TV':'Off';
+ $('hk').innerHTML=s.homekitPaired?'<span class="ok">Paired</span>':'<span class="no">Not paired</span>';
  showPassword(s.passwordSet);
- $('mq').innerHTML=s.mqtt=='connected'?'<span class="ok">Connesso</span>':s.mqtt=='disconnected'?'<span class="no">Non connesso</span>':'Disattivato';
- $('net').textContent='IP '+s.ip+' · '+s.hostname+' · RSSI '+s.rssi+' dBm · memoria libera '+Math.round(s.heap/1024)+' KB · acceso da '+Math.round(s.uptime/60)+' min';
+ $('mq').innerHTML=s.mqtt=='connected'?'<span class="ok">Connected</span>':s.mqtt=='disconnected'?'<span class="no">Not connected</span>':'Disabled';
+ $('net').textContent='IP '+s.ip+' · '+s.hostname+' · RSSI '+s.rssi+' dBm · free memory '+Math.round(s.heap/1024)+' KB · up '+Math.round(s.uptime/60)+' min';
  $('log').textContent=s.log.join('\n');$('log').scrollTop=1e9}catch(e){}}
-function upload(){const f=$('fw').files[0];if(!f)return;if(!confirm('Installare '+f.name+'?'))return;const x=new XMLHttpRequest();
- x.upload.onprogress=e=>$('fwp').textContent='Caricamento '+Math.round(e.loaded*100/e.total)+'%';
- x.onload=()=>$('fwp').textContent=x.status==200?'Installato, riavvio…':'Errore: '+x.responseText;
+function upload(){const f=$('fw').files[0];if(!f)return;if(!confirm('Install '+f.name+'?'))return;const x=new XMLHttpRequest();
+ x.upload.onprogress=e=>$('fwp').textContent='Uploading '+Math.round(e.loaded*100/e.total)+'%';
+ x.onload=()=>$('fwp').textContent=x.status==200?'Installed, restarting…':'Error: '+x.responseText;
  const d=new FormData();d.append('firmware',f);x.open('POST','/update');x.setRequestHeader('X-Bridge','1');x.send(d)}
 let pwSet=null;
 function showPassword(set){if(set===pwSet)return;pwSet=set;
- $('pwtitle').textContent=set?'Cambia password':'Imposta una password';
- $('pwnote').innerHTML=set?'Utente <b>admin</b>. Per recuperarla tieni premuto BOOT per 10 secondi: si azzerano WiFi e password.'
-  :'<span class="no">Finché non imposti una password nessuna impostazione può essere modificata.</span> Utente: <b>admin</b>.'}
+ $('pwtitle').textContent=set?'Change password':'Set a password';
+ $('pwnote').innerHTML=set?'User <b>admin</b>. To recover it, hold BOOT for 10 seconds: WiFi and password are erased.'
+  :'<span class="no">Until you set a password, no setting can be changed.</span> User: <b>admin</b>.'}
 async function savePassword(e){e.preventDefault();const i=e.target.pw;
- try{await post('/api/password',{password:i.value});i.value='';toast('Password salvata: il browser la chiederà alla prossima richiesta')}catch(err){toast(err.message)}return false}
+ try{await post('/api/password',{password:i.value});i.value='';toast('Password saved: the browser will ask for it on the next request')}catch(err){toast(err.message)}return false}
 load();refresh();setInterval(refresh,2000);
 </script></body></html>

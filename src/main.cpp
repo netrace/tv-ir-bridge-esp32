@@ -72,14 +72,14 @@ struct AmpSpeaker : Service::TelevisionSpeaker {
 // TV events
 
 static void onTvConnected() {
-  logEvent("TV accesa");
+  logEvent("TV on");
   stateSetTv(true);
   ampTvChanged(true);
   ampPower(true, FROM_TV);
 }
 
 static void onTvDisconnected() {
-  logEvent("TV spenta o non raggiungibile");
+  logEvent("TV off or unreachable");
   stateSetTv(false);
   ampTvChanged(false);
   ampPower(false, FROM_TV);
@@ -101,7 +101,7 @@ static void onHomeSpanStatus(HS_STATUS status) {
 }
 
 static void onPaired(boolean paired) {
-  logEvent(paired ? "Abbinato a Casa" : "Scollegato da Casa");
+  logEvent(paired ? "Paired with HomeKit" : "Unpaired from HomeKit");
   stateSetPaired(paired);
 }
 
@@ -109,7 +109,7 @@ static void onNetworkUp(int count) {
   String ip = WiFi.localIP().toString();
   String host = DEVICE_HOSTNAME ".local";
   stateSetNetwork(true, ip.c_str(), host.c_str());
-  logEvent("WiFi connesso, IP %s", ip.c_str());
+  logEvent("WiFi connected, IP %s", ip.c_str());
   if (count != 1) return;  // services below survive reconnections
 
   webBegin();
@@ -139,7 +139,7 @@ static void buttonLoop() {
     uint32_t held = millis() - pressedAt;
     if (held >= 10000) {
       // Recovery: physical access resets the network and the web password.
-      logEvent("Tasto BOOT: cancello WiFi e password web");
+      logEvent("BOOT button: erasing WiFi and web password");
       settings.webPassword = "";
       settings.save();
       homeSpan.processSerialCommand("X");
@@ -158,7 +158,7 @@ static void networkWatch() {
   bool up = WiFi.status() == WL_CONNECTED;
   if (wasUp && !up) {
     stateSetNetwork(false, "", "");
-    logEvent("WiFi perso");
+    logEvent("WiFi lost");
   }
   wasUp = up;
 }
@@ -217,7 +217,7 @@ void setup() {
   SpanService *speaker = new AmpSpeaker();
   (new AmpTelevision())->addLink(input)->addLink(speaker);
 
-  logEvent("Avvio completato, firmware %s", FW_VERSION);
+  logEvent("Started, firmware %s", FW_VERSION);
 }
 
 void loop() {

@@ -141,10 +141,10 @@ void mqttLoop() {
   if (!client.connected()) {
     if ((int32_t)(millis() - nextAttempt) < 0) return;
     if (connectNow()) {
-      logEvent("MQTT connesso a %s", settings.mqttHost.c_str());
+      logEvent("MQTT connected to %s", settings.mqttHost.c_str());
       retryDelay = 5000;
     } else {
-      logEvent("MQTT: connessione a %s fallita (stato %d)", settings.mqttHost.c_str(), client.state());
+      logEvent("MQTT: connection to %s failed (state %d)", settings.mqttHost.c_str(), client.state());
       nextAttempt = millis() + retryDelay;
       retryDelay = min<uint32_t>(retryDelay * 2, 120000);  // back off up to 2 minutes
     }

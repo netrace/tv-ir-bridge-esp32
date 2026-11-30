@@ -1,26 +1,30 @@
-# Cronologia delle versioni
+# Changelog
 
-Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e le versioni seguono il [versionamento semantico](https://semver.org/lang/it/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Non rilasciato]
+## [Unreleased]
+
+### Changed
+
+* Everything in English: web interface, display, event log, error messages and documentation.
 
 ## [0.9.0] - 2026-11-30
 
-Prima versione pubblica. Compila e ogni parte è verificata al computer, ma non è ancora stata provata su una scheda reale.
+First public release. It builds and every part has been checked on a computer, but it has not been tried on a real board yet.
 
-### Aggiunto
+### Added
 
-* Sincronizzazione TV LG webOS e amplificatore: accensione, spegnimento, volume e muto.
-* Trasmettitore IR sulla periferica RMT con la stessa sequenza di lircd 0.9.4c; uscita diretta (Control Bus) o modulata.
-* Accessorio Apple Casa di tipo Televisore, con abbinamento tramite QR code sul display.
-* Display e-ink con le schermate di configurazione, abbinamento e stato.
-* Interfaccia web con stato, prove IR, configurazione, manutenzione e aggiornamento del firmware.
-* Amplificatori configurabili: profilo Cambridge Audio 540R, profili NEC, NECx e Sony, importazione da `lircd.conf`, codici toggle.
-* Integrazione facoltativa con Home Assistant via MQTT e rilevamento automatico.
-* Spegnimento di sicurezza mentre la TV è spenta.
-* Integrazioni TV intercambiabili tramite l'interfaccia `TvSource`.
-* Protezioni: password obbligatoria, CSRF, DNS rebinding, password casuale per la rete di configurazione.
-* Supporto per le schede Waveshare ESP32-S3-ePaper-1.54 V1 e V2.
+* LG webOS TV and amplifier sync: power, volume and mute.
+* IR sender on the RMT peripheral with the same sequence as lircd 0.9.4c; direct (Control Bus) or modulated output.
+* Apple Home accessory of type Television, paired with a QR code shown on the display.
+* e-Paper display with setup, pairing and status screens.
+* Web interface with status, IR tests, setup, maintenance and firmware update.
+* Configurable amplifiers: Cambridge Audio 540R profile, NEC, NECx and Sony profiles, `lircd.conf` import, toggle codes.
+* Optional Home Assistant integration over MQTT with discovery.
+* Off guard while the TV is off.
+* Pluggable TV integrations through the `TvSource` interface.
+* Protections: required password, CSRF, DNS rebinding, random setup network password.
+* Support for the Waveshare ESP32-S3-ePaper-1.54 V1 and V2 boards.
 
-[Non rilasciato]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.9.0...HEAD
 [0.9.0]: https://github.com/netrace/tv-ir-bridge-esp32/releases/tag/v0.9.0

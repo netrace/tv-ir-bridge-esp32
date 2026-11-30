@@ -1,288 +1,287 @@
 # TV IR Bridge
 
 [![Build](https://github.com/netrace/tv-ir-bridge-esp32/actions/workflows/build.yml/badge.svg)](https://github.com/netrace/tv-ir-bridge-esp32/actions/workflows/build.yml)
-[![Licenza: GPL v3](https://img.shields.io/badge/licenza-GPL%20v3-blue.svg)](LICENSE)
-![Piattaforma: ESP32-S3](https://img.shields.io/badge/piattaforma-ESP32--S3-orange.svg)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue.svg)](LICENSE)
+![Platform: ESP32-S3](https://img.shields.io/badge/platform-ESP32--S3-orange.svg)
 
-**Accendi la TV e si accende anche l'amplificatore. Alzi il volume dal telecomando della TV e sale quello dell'amplificatore.**
+**Turn on the TV and the amplifier turns on too. Press volume up on the TV remote and the amplifier volume goes up.**
 
-TV IR Bridge è un firmware per la scheda **Waveshare ESP32-S3-ePaper-1.54** che tiene un amplificatore comandato a infrarossi sincronizzato con la TV: accensione, spegnimento, volume e muto. In più lo rende controllabile da **Apple Casa** e, se vuoi, da **Home Assistant**, e mostra lo stato su un piccolo display e-ink.
+TV IR Bridge is firmware for the **Waveshare ESP32-S3-ePaper-1.54** board that keeps an infrared controlled amplifier in sync with your TV: power, volume and mute. It also makes the amplifier controllable from **Apple Home** and, optionally, **Home Assistant**, and shows its status on a small e-Paper display.
 
-È nato per un Cambridge Audio 540R collegato a una TV LG, ma l'amplificatore si configura dal browser (profili pronti o importazione da file `lircd.conf`) e la TV è un'integrazione intercambiabile.
+It was built for a Cambridge Audio 540R connected to an LG TV, but the amplifier is configured from the browser (ready made profiles or import from a `lircd.conf` file) and the TV is a pluggable integration.
 
 <p align="center">
-  <img src="docs/display.png" width="760" alt="Le schermate del display e-ink: configurazione WiFi, abbinamento a Casa con QR code, volume della TV, muto, amplificatore spento">
+  <img src="docs/display.png" width="760" alt="The e-Paper display screens: WiFi setup, Apple Home pairing with QR code, TV volume, muted, amplifier off">
 </p>
 
-> **Stato del progetto: versione 0.9, prima versione pubblica.** Il firmware compila e ogni parte è stata verificata al computer (vedi la colonna "Verificato" più sotto), ma non è ancora stato provato su una scheda reale. Se lo provi, racconta com'è andata nelle [issue](https://github.com/netrace/tv-ir-bridge-esp32/issues).
+> **Project status: version 0.9, first public release.** The firmware builds and every part has been checked on a computer (see the "Checked" column below), but it has not been tried on a real board yet. If you try it, please share how it went in the [issues](https://github.com/netrace/tv-ir-bridge-esp32/issues).
 
-## Indice
+## Contents
 
-* [Come funziona](#come-funziona)
-* [Cosa c'è e cosa no](#cosa-cè-e-cosa-no)
-* [Cosa serve](#cosa-serve)
-* [Collegamento](#collegamento)
-* [Installazione](#installazione)
-* [Primo avvio](#primo-avvio)
-* [Interfaccia web](#interfaccia-web)
-* [Apple Casa](#apple-casa)
+* [How it works](#how-it-works)
+* [What's in and what's not](#whats-in-and-whats-not)
+* [What you need](#what-you-need)
+* [Wiring](#wiring)
+* [Installation](#installation)
+* [First start](#first-start)
+* [Web interface](#web-interface)
+* [Apple Home](#apple-home)
 * [Home Assistant](#home-assistant)
-* [Altri amplificatori](#altri-amplificatori)
-* [Spegnimento di sicurezza](#spegnimento-di-sicurezza)
-* [Sicurezza](#sicurezza)
-* [Domande frequenti](#domande-frequenti)
-* [Contribuire](#contribuire)
-* [Licenza](#licenza)
+* [Other amplifiers](#other-amplifiers)
+* [Off guard](#off-guard)
+* [Security](#security)
+* [FAQ](#faq)
+* [Contributing](#contributing)
+* [License](#license)
 
-## Come funziona
+## How it works
 
 ```mermaid
 flowchart LR
-    TV["TV LG webOS"] -- "WiFi: accensione,<br/>volume, muto" --> B["TV IR Bridge<br/>ESP32-S3 + e-ink"]
-    B -- "segnale IR via cavo<br/>(o LED infrarosso)" --> AMP["Amplificatore<br/>Cambridge 540R"]
-    CASA["Apple Casa"] <-- "HomeKit" --> B
-    HA["Home Assistant<br/>(facoltativo)"] <-- "MQTT" --> B
-    WEB["Browser"] <-- "configurazione" --> B
+    TV["LG webOS TV"] -- "WiFi: power,<br/>volume, mute" --> B["TV IR Bridge<br/>ESP32-S3 + e-Paper"]
+    B -- "IR signal over a cable<br/>(or an IR LED)" --> AMP["Amplifier<br/>Cambridge 540R"]
+    HOME["Apple Home"] <-- "HomeKit" --> B
+    HA["Home Assistant<br/>(optional)"] <-- "MQTT" --> B
+    WEB["Browser"] <-- "setup" --> B
 ```
 
-Il bridge si collega alla TV via WiFi e ne ascolta gli eventi. Quando la TV si accende, si spegne, cambia volume o va in muto, il bridge manda il comando corrispondente all'amplificatore, con un cavo collegato all'ingresso di controllo oppure con un LED infrarosso.
+The bridge connects to the TV over WiFi and listens to its events. When the TV turns on or off, changes volume or mutes, the bridge sends the matching command to the amplifier: over a cable plugged into its control input, or with an infrared LED.
 
-## Cosa c'è e cosa no
+## What's in and what's not
 
-### Funzioni disponibili
+### Features
 
-| Funzione | Verificato |
+| Feature | Checked |
 | --- | --- |
-| TV accesa e spenta → amplificatore acceso e spento | compilazione ¹ |
-| Volume su e giù e muto dalla TV → amplificatore | compilazione ¹ |
-| Segnale IR identico a quello di lircd 0.9.4c | al PC: sequenza di impulsi confrontata |
-| Uscita diretta (Control Bus, senza portante) o modulata (LED, IR Emitter In) | al PC |
-| Apple Casa: accensione, volume e muto dal Telecomando del Centro di Controllo | compilazione |
-| Abbinamento a Casa con QR code sul display | al PC: schermata generata dal codice |
-| Display e-ink con 12 schermate | al PC: anteprime generate dal codice |
-| Interfaccia web, anche da telefono, con tema chiaro e scuro | browser, con dati simulati |
-| Amplificatori configurabili: profili, importazione `lircd.conf`, codici toggle | browser, con file lircd reali e di prova |
-| Home Assistant via MQTT con rilevamento automatico | al PC: messaggi e modelli verificati |
-| Spegnimento di sicurezza mentre la TV è spenta | compilazione |
-| Aggiornamento del firmware dal browser | compilazione |
-| Password, protezione CSRF e DNS rebinding | browser (lato pagina) |
+| TV on and off → amplifier on and off | build only ¹ |
+| TV volume up, down and mute → amplifier | build only ¹ |
+| IR signal identical to lircd 0.9.4c | on a PC: pulse train compared |
+| Direct output (Control Bus, no carrier) or modulated (LED, IR Emitter In) | on a PC |
+| Apple Home: power, plus volume and mute from the Control Center Remote | build only |
+| Apple Home pairing with a QR code on the display | on a PC: screen rendered from the code |
+| e-Paper display with 12 screens | on a PC: previews rendered from the code |
+| Web interface, phone friendly, light and dark theme | browser, with simulated data |
+| Configurable amplifiers: profiles, `lircd.conf` import, toggle codes | browser, with real and test lircd files |
+| Home Assistant over MQTT with discovery | on a PC: payloads and templates checked |
+| Off guard while the TV is off | build only |
+| Firmware update from the browser | build only |
+| Password, CSRF and DNS rebinding protection | browser (page side) |
 
-¹ Il protocollo webOS è lo stesso del progetto Node.js da cui questo deriva, che funzionava con la stessa TV.
+¹ The webOS protocol is the same as in the Node.js project this one comes from, which worked with the same TV.
 
-### Cosa non c'è
+### Not supported
 
-| Non supportato | Note |
+| Not supported | Notes |
 | --- | --- |
-| TV di marche diverse da LG webOS | la struttura è pronta: vedi [Sviluppo](docs/sviluppo.md#aggiungere-un-tipo-di-tv) |
-| Telecomandi IR RC5, RC6 o con codici raw | solo protocolli a spazio o impulso fino a 32 bit (NEC, NECx, Sony e simili) |
-| Volume assoluto sull'amplificatore | l'amplificatore riceve solo passi su e giù |
-| Stato reale dell'amplificatore | l'IR va in una sola direzione: il bridge non sa se qualcuno usa il telecomando originale |
-| Accesso da Internet, HTTPS | pensato per la rete di casa |
-| Interfaccia in altre lingue | per ora solo italiano |
-| Altre schede | solo Waveshare ESP32-S3-ePaper-1.54 (V1 e V2) |
+| TVs other than LG webOS | the structure is ready: see [Development](docs/development.md#adding-a-tv-type) |
+| RC5, RC6 or raw IR remotes | only space or pulse encoded protocols up to 32 bits (NEC, NECx, Sony and similar) |
+| Absolute volume on the amplifier | the amplifier only receives up and down steps |
+| Real amplifier state | IR is one way: the bridge cannot tell if someone uses the original remote |
+| Access from the Internet, HTTPS | designed for the home network |
+| Other boards | only Waveshare ESP32-S3-ePaper-1.54 (V1 and V2) |
 
-### Idee per il futuro
+### Ideas for the future
 
-* **HDMI CEC**: un'integrazione TV valida per quasi tutte le marche
-* **ricevitore IR**: imparare i tasti volume del telecomando di qualsiasi TV
-* integrazioni Sony Bravia, Samsung, Philips
-* interfaccia in inglese
+* **HDMI CEC**: a TV integration that works with almost every brand
+* **IR receiver**: learn the volume keys of any TV remote
+* Sony Bravia, Samsung and Philips integrations
+* translations of the web interface and display
 
-## Cosa serve
+## What you need
 
-| Componente | Note |
+| Part | Notes |
 | --- | --- |
-| [Waveshare ESP32-S3-ePaper-1.54](https://www.waveshare.com/esp32-s3-epaper-1.54.htm) bianco e nero | non la versione a colori "G", che si aggiorna in 20 secondi. Meglio la **V2** (8 MB di flash) |
-| cavo RCA | uno vecchio da tagliare, o una presa RCA volante |
-| resistenza da 1 kΩ | protegge il pin della scheda |
-| alimentatore USB C | la scheda resta sempre accesa |
-| TV LG webOS | con "LG Connect Apps" attivo nelle impostazioni di rete |
+| [Waveshare ESP32-S3-ePaper-1.54](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), black and white | not the "G" color version, which takes 20 seconds to refresh. The **V2** (8 MB flash) is recommended |
+| RCA cable | an old one to cut, or an RCA plug |
+| 1 kΩ resistor | protects the board pin |
+| USB C power supply | the board stays always on |
+| LG webOS TV | with "LG Connect Apps" enabled in the network settings |
 
-## Collegamento
+## Wiring
 
-<p align="center"><img src="docs/wiring.svg" width="760" alt="Schema: pin 1 (GPIO1) del connettore della scheda, resistenza da 1 kΩ, centrale della presa RCA; pin 6 (GND) alla calza; RCA nell'ingresso Control Bus In del Cambridge 540R"></p>
+<p align="center"><img src="docs/wiring.svg" width="760" alt="Diagram: header pin 1 (GPIO1) through a 1 kΩ resistor to the RCA centre; pin 6 (GND) to the shield; RCA into the Control Bus In of the Cambridge 540R"></p>
 
-Il Cambridge 540R ha sul retro l'ingresso **Control Bus**, una presa RCA che accetta i comandi del telecomando come segnale elettrico **non modulato** (livello TTL). Il segnale esce direttamente da un pin della scheda: non servono LED né transistor.
+The Cambridge 540R has a **Control Bus** input on the back: an RCA socket that takes remote control commands as an **unmodulated** electrical signal (TTL level). The signal comes straight from a board pin: no LED or transistor is needed.
 
-| Pin del connettore 2×6 | Segnale | Va a |
+| 2×6 header pin | Signal | Goes to |
 | --- | --- | --- |
-| 1 | GPIO1 | centrale della RCA, con la resistenza da 1 kΩ in serie |
-| 6 | GND | calza (esterno) della RCA |
+| 1 | GPIO1 | RCA centre, through the 1 kΩ resistor |
+| 6 | GND | RCA shield (outer contact) |
 
-Nell'interfaccia web, sezione Dispositivo, l'uscita deve essere **"Diretta, senza portante"**, che è il valore predefinito.
+In the web interface, Device section, the output must be **"Direct (Control Bus)"**, which is the default.
 
 <details>
-<summary>Alternative: presa IR Emitter In o LED infrarosso</summary>
+<summary>Alternatives: IR Emitter In jack or infrared LED</summary>
 
-* **Presa IR Emitter In** (jack): accetta comandi **modulati**. Stesso collegamento, uscita "Modulata".
-* **LED infrarosso**: uscita "Modulata", LED pilotato da un transistor NPN (`2N2222` o `BC547`). GPIO1 alla base tramite 1 kΩ, emettitore a GND (pin 6), collettore al catodo del LED, anodo del LED a VSYS (pin 2) tramite una resistenza da 47 a 100 Ω. Non collegare il LED direttamente al pin.
+* **IR Emitter In jack**: takes **modulated** commands. Same wiring, output "Modulated".
+* **Infrared LED**: output "Modulated", LED driven by an NPN transistor (`2N2222` or `BC547`). GPIO1 to the base through 1 kΩ, emitter to GND (pin 6), collector to the LED cathode, LED anode to VSYS (pin 2) through a 47 to 100 Ω resistor. Do not connect the LED directly to the pin.
 
-Se l'amplificatore non risponde, prova la polarità "Invertita": alcuni ingressi si aspettano il segnale alto a riposo e basso durante gli impulsi.
+If the amplifier does not respond, try the "Inverted" polarity: some inputs expect the signal high when idle and low during pulses.
 </details>
 
 <details>
-<summary>Perché sul Raspberry Pi funzionava solo lircd 0.9.4c</summary>
+<summary>Why only lircd 0.9.4c worked on the Raspberry Pi</summary>
 
-Questo progetto nasce da un bridge in Node.js su Raspberry Pi con `lircd`, che funzionava solo con la versione 0.9.4c. Il codice di lircd che costruisce gli impulsi (`lib/transmit.c`) è identico tra la 0.9.4c e la 0.10.1. La differenza stava con ogni probabilità nel driver: il vecchio modulo `lirc_rpi` poteva generare il segnale senza portante (`softcarrier=0`), mentre `gpio-ir-tx` lo modula a 38,4 kHz, cosa che il Control Bus non si aspetta.
+This project started as a Node.js bridge on a Raspberry Pi with `lircd`, which only worked with version 0.9.4c. The lircd code that builds the pulses (`lib/transmit.c`) is identical in 0.9.4c and 0.10.1. The difference was most likely the driver: the old `lirc_rpi` module could output the signal without a carrier (`softcarrier=0`), while `gpio-ir-tx` modulates it at 38.4 kHz, which the Control Bus does not expect.
 
-Questo firmware riproduce la stessa sequenza di lircd 0.9.4c: NECx, intestazione 4512/4512 µs, 32 bit dal più significativo, impulso finale 564 µs, trama di 108 ms. La genera la periferica RMT dell'ESP32, quindi il WiFi non la disturba.
+This firmware reproduces the same sequence as lircd 0.9.4c: NECx, 4512/4512 µs header, 32 bits most significant first, 564 µs trailing pulse, 108 ms frame. It is generated by the ESP32 RMT peripheral, so WiFi activity cannot disturb it.
 </details>
 
-## Installazione
+## Installation
 
-### Dal browser, senza installare nulla
+### From the browser, nothing to install
 
-1. Scarica `tv-ir-bridge-v2-factory.bin` (o `-v1-` per la V1) dall'ultima [release](https://github.com/netrace/tv-ir-bridge-esp32/releases).
-2. Collega la scheda al computer con un cavo USB C.
-3. Apri il flasher web di Espressif, [ESP Tool](https://espressif.github.io/esptool-js/), con Chrome o Edge, e premi "Connect".
-4. Indirizzo `0x0`, scegli il file `factory.bin` e premi "Program". La prima volta conviene premere prima "Erase Flash".
+1. Download `tv-ir-bridge-v2-factory.bin` (or `-v1-` for the V1) from the latest [release](https://github.com/netrace/tv-ir-bridge-esp32/releases).
+2. Connect the board to the computer with a USB C cable.
+3. Open Espressif's web flasher, [ESP Tool](https://espressif.github.io/esptool-js/), in Chrome or Edge, and press "Connect".
+4. Address `0x0`, choose the `factory.bin` file and press "Program". The first time, press "Erase Flash" first.
 
-### Con PlatformIO
+### With PlatformIO
 
-Serve [PlatformIO](https://platformio.org/), da riga di comando o come estensione di VS Code.
+You need [PlatformIO](https://platformio.org/), on the command line or as a VS Code extension.
 
 ```bash
 pio run -e waveshare_epaper_v2 -t upload
 ```
 
-Per la V1 usa `-e waveshare_epaper_v1`. Non c'è nessun file di configurazione da modificare: tutto si imposta dal display e dal browser.
+For the V1 use `-e waveshare_epaper_v1`. There is no configuration file to edit: everything is set up from the display and the browser.
 
-### Aggiornamenti successivi
+### Later updates
 
-Dall'interfaccia web, sezione Manutenzione, carica il file `firmware.bin` della nuova release. Non serve più il cavo.
+From the web interface, Maintenance section, upload the `firmware.bin` file of the new release. No cable needed.
 
-## Primo avvio
+## First start
 
-1. **WiFi.** Il display mostra la rete `TV-IR-Bridge` e una password generata a caso. Collegati con il telefono: si apre la pagina di configurazione (altrimenti vai su `192.168.4.1`). Scegli la tua rete e inserisci la password. Il campo "codice di abbinamento" di quella pagina viene ignorato: vale quello mostrato sul display.
-2. **Casa.** Dopo il riavvio il display mostra un QR code. Nell'app Casa scegli "Aggiungi accessorio" e inquadralo. Casa avviserà che l'accessorio non è certificato: è normale.
-3. **Password.** Apri `http://tv-ir-bridge.local`, o l'indirizzo che compare sul display, e imposta una password. Finché non c'è, nessuna impostazione si può modificare.
-4. **TV.** Inserisci l'IP della TV e salva. Accendi la TV e accetta la richiesta di autorizzazione che compare sullo schermo.
+1. **WiFi.** The display shows the `TV-IR-Bridge` network and a random password. Join it from your phone: the setup page opens (otherwise go to `192.168.4.1`). Pick your network and enter its password. The "setup code" field on that page is ignored: the code shown on the display is the one that counts.
+2. **Apple Home.** After the restart the display shows a QR code. In the Home app choose "Add Accessory" and scan it. Home will warn that the accessory is not certified: that is expected.
+3. **Password.** Open `http://tv-ir-bridge.local`, or the address shown on the display, and set a password. Until you do, no setting can be changed.
+4. **TV.** Enter the TV IP address and save. Turn the TV on and accept the authorization request on its screen.
 
-Conviene dare alla TV un indirizzo IP fisso, con una prenotazione DHCP nel router.
+Give the TV a fixed IP address, with a DHCP reservation on your router.
 
-## Interfaccia web
+## Web interface
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/web-status-dark.png">
-    <img src="docs/web-status.png" width="400" alt="Interfaccia web: stato di amplificatore, volume della TV, TV, Casa e Home Assistant, con i pulsanti di prova dei comandi IR">
+    <img src="docs/web-status.png" width="400" alt="Web interface: status of amplifier, TV volume, TV, Apple Home and Home Assistant, with the IR command test buttons">
   </picture>
 </p>
 
-| Dispositivo | Impostazioni |
+| Device | Settings |
 | --- | --- |
-| <img src="docs/web-device.png" width="360" alt="Sezione Dispositivo durante l'importazione di un file lircd: ogni funzione associata a un tasto del telecomando"> | <img src="docs/web-settings.png" width="360" alt="Sezione Impostazioni: TV, nome in Casa, Home Assistant, limite eventi volume e spegnimento di sicurezza"> |
+| <img src="docs/web-device.png" width="360" alt="Device section during a lircd import: each function mapped to a key of the remote"> | <img src="docs/web-settings.png" width="360" alt="Settings section: TV, Apple Home name, Home Assistant, volume event limit and off guard"> |
 
-L'interfaccia, su `http://tv-ir-bridge.local`, permette di:
+The interface, at `http://tv-ir-bridge.local`, lets you:
 
-* vedere lo stato in tempo reale e il registro degli eventi;
-* provare ogni comando IR;
-* scegliere l'amplificatore: profilo, importazione da `lircd.conf`, codici, protocollo, tipo di uscita;
-* impostare TV, nome in Casa, Home Assistant, limite eventi volume e spegnimento di sicurezza;
-* rifare il pairing con la TV, scollegare da Casa, cambiare WiFi, riavviare, tornare alle impostazioni di fabbrica;
-* aggiornare il firmware.
+* see the live status and the event log;
+* test every IR command;
+* choose the amplifier: profile, `lircd.conf` import, codes, protocol, output type;
+* set up the TV, the Apple Home name, Home Assistant, the volume event limit and the off guard;
+* pair the TV again, unpair from Apple Home, change WiFi, restart, factory reset;
+* update the firmware.
 
-**Tasto BOOT** della scheda: una pressione breve accende o spegne l'amplificatore. Tenuto premuto 10 secondi cancella WiFi e password web, e riapre la configurazione.
+**BOOT button** on the board: a short press turns the amplifier on or off. Holding it for 10 seconds erases WiFi and the web password and opens the setup network again.
 
-## Apple Casa
+## Apple Home
 
-L'amplificatore appare in Casa come **Televisore**:
+The amplifier shows up in the Home app as a **Television**:
 
-* acceso e spento dall'app Casa, da Siri e dalle automazioni;
-* volume e muto dal **Telecomando** del Centro di Controllo, anche con i tasti volume dell'iPhone;
-* quando la TV cambia accensione o muto, Casa si aggiorna da sola.
+* power on and off from the Home app, Siri and automations;
+* volume and mute from the **Remote** in Control Center, including the iPhone volume buttons;
+* when the TV changes power or mute, Home updates by itself.
 
 ## Home Assistant
 
-Facoltativo e spento di default. Serve un broker MQTT, di solito l'add-on **Mosquitto broker** con l'integrazione **MQTT**.
+Optional and disabled by default. You need an MQTT broker, usually the **Mosquitto broker** add-on with the **MQTT** integration.
 
-1. Nell'interfaccia web del bridge, sezione Home Assistant (MQTT): attiva l'integrazione e inserisci indirizzo, utente e password del broker.
-2. In Home Assistant compare un nuovo dispositivo, senza scrivere YAML.
+1. In the bridge web interface, Home Assistant (MQTT) section: enable the integration and enter the broker address, user and password.
+2. A new device shows up in Home Assistant, with no YAML to write.
 
-| Entità | Tipo | Note |
+| Entity | Type | Notes |
 | --- | --- | --- |
-| Amplifier | interruttore | accende e spegne |
-| Mute | interruttore | |
-| Volume up, Volume down | pulsanti | un passo di volume |
-| TV volume | sensore | 0 a 100, "non disponibile" a TV spenta |
-| TV | sensore | `on`, `off`, `pairing`, `not_configured` |
-| WiFi signal | sensore diagnostico | dBm |
+| Amplifier | switch | power on and off |
+| Mute | switch | |
+| Volume up, Volume down | buttons | one volume step |
+| TV volume | sensor | 0 to 100, "unavailable" while the TV is off |
+| TV | sensor | `on`, `off`, `pairing`, `not_configured` |
+| WiFi signal | diagnostic sensor | dBm |
 
-HomeKit e Home Assistant funzionano insieme. Gli argomenti MQTT sono descritti in [Sviluppo](docs/sviluppo.md#argomenti-mqtt).
+Apple Home and Home Assistant work at the same time. The MQTT topics are listed in [Development](docs/development.md#mqtt-topics).
 
-## Altri amplificatori
+## Other amplifiers
 
-Nella sezione **Dispositivo** dell'interfaccia web:
+In the **Device** section of the web interface:
 
-* **profilo Cambridge Audio 540R**, completo;
-* **profili di protocollo** NEC, NECx (Samsung) e Sony SIRC 12, 15 e 20 bit, con i tempi standard e i codici da inserire;
-* **importazione da `lircd.conf`**: incolli il file del telecomando, per esempio dall'[archivio dei telecomandi LIRC](https://lirc-remotes.sourceforge.net/remotes-table.html). La pagina legge tempi e codici e riconosce da sola i tasti più comuni. Gestisce `pre_data`, `post_data`, `REVERSE`, `CONST_LENGTH` e `min_repeat`;
-* **codici a mano**, in esadecimale come nei file lircd.
+* **Cambridge Audio 540R profile**, complete;
+* **protocol profiles** for NEC, NECx (Samsung) and Sony SIRC 12, 15 and 20 bits, with standard timings and codes to fill in;
+* **`lircd.conf` import**: paste your remote's file, for example from the [LIRC remotes database](https://lirc-remotes.sourceforge.net/remotes-table.html). The page reads timings and codes and recognizes the most common keys by itself. It handles `pre_data`, `post_data`, `REVERSE`, `CONST_LENGTH` and `min_repeat`;
+* **codes by hand**, in hexadecimal as in lircd files.
 
-Molti apparecchi hanno un solo tasto per accendere e spegnere, o per il muto. In quel caso si usa il codice **toggle**: il bridge lo invia solo quando lo stato deve davvero cambiare.
+Many devices have a single key for power, or for mute. In that case use the **toggle** code: the bridge sends it only when the state really has to change.
 
-## Spegnimento di sicurezza
+## Off guard
 
-Mentre la TV è spenta, il bridge ripete `AMP_OFF` a intervalli regolari: ogni 10 minuti di default, configurabile da 1 a 240. Rimedia a un comando perso o a un'accensione fatta con il telecomando originale.
+While the TV is off, the bridge repeats `AMP_OFF` at regular intervals: every 10 minutes by default, configurable from 1 to 240. It fixes a lost command or a power on from the original remote.
 
-Per non spegnere l'amplificatore quando non deve:
+So that it never switches the amplifier off when it should not:
 
-* funziona solo con un codice `AMP_OFF` dedicato, perché ripetere un toggle accenderebbe l'apparecchio;
-* funziona solo con il WiFi connesso, perché senza rete il bridge non sa se la TV è accesa;
-* se accendi l'amplificatore a mano a TV spenta (da Casa, dal web, dal tasto o da Home Assistant), si sospende finché la TV non si riaccende. Questa eccezione si può disattivare.
+* it only works with a dedicated `AMP_OFF` code, because repeating a toggle would switch the device on;
+* it only works while WiFi is connected, because without the network the bridge cannot tell whether the TV is on;
+* if you power the amplifier on by hand while the TV is off (from Apple Home, the web, the button or Home Assistant), it pauses until the TV turns on again. This exception can be turned off.
 
-## Sicurezza
+## Security
 
-* **Password obbligatoria** prima di qualsiasi modifica (utente `admin`). Si azzera solo con il tasto BOOT, quindi serve l'accesso fisico.
-* **Protezione CSRF**: una pagina di un altro sito non può comandare il bridge, nemmeno con la password salvata nel browser.
-* **Protezione DNS rebinding**: il bridge risponde solo alle richieste indirizzate a sé.
-* **Rete di configurazione** con password casuale a ogni avvio, che si chiude da sola dopo 5 minuti.
+* **Password required** before any change (user `admin`). It can only be reset with the BOOT button, so physical access is needed.
+* **CSRF protection**: a page on another site cannot control the bridge, not even with the password saved in the browser.
+* **DNS rebinding protection**: the bridge only answers requests addressed to itself.
+* **Setup network** with a random password on every boot, closed automatically after 5 minutes.
 
-Il bridge è pensato per la rete di casa: l'interfaccia usa HTTP senza cifratura, e **non va esposto su Internet**. I limiti noti sono descritti in [SECURITY.md](SECURITY.md), insieme a come segnalare una vulnerabilità.
+The bridge is meant for a home network: the interface uses plain HTTP and **must not be exposed to the Internet**. Known limits, and how to report a vulnerability, are in [SECURITY.md](SECURITY.md).
 
-## Domande frequenti
+## FAQ
 
 <details>
-<summary>L'amplificatore non risponde</summary>
+<summary>The amplifier does not respond</summary>
 
-1. Nell'interfaccia web premi "Accendi" tra i comandi IR e guarda il registro eventi: deve comparire `IR AMP_ON da web`.
-2. Controlla i collegamenti: pin 1 al centrale della RCA tramite la resistenza, pin 6 alla calza.
-3. Nella sezione Dispositivo prova la polarità "Invertita", poi l'uscita "Modulata".
-4. Con l'uscita modulata e un LED, inquadra il LED con la fotocamera del telefono: deve lampeggiare.
+1. In the web interface press "Power on" among the IR commands and look at the event log: `IR AMP_ON from web` must appear.
+2. Check the wiring: pin 1 to the RCA centre through the resistor, pin 6 to the shield.
+3. In the Device section try the "Inverted" polarity, then the "Modulated" output.
+4. With the modulated output and an LED, point a phone camera at the LED: it must flash.
 </details>
 
 <details>
-<summary>La TV non si collega</summary>
+<summary>The TV does not connect</summary>
 
-* Controlla l'IP della TV nelle impostazioni.
-* Sulla TV attiva "LG Connect Apps" (o "Mobile TV On") nelle impostazioni di rete.
-* Al primo collegamento la TV chiede di autorizzare il bridge: se non hai accettato, usa "Nuovo pairing con la TV" in Manutenzione.
+* Check the TV IP address in the settings.
+* On the TV enable "LG Connect Apps" (or "Mobile TV On") in the network settings.
+* On the first connection the TV asks you to authorize the bridge: if you missed it, use "Pair the TV again" in Maintenance.
 </details>
 
 <details>
-<summary>Ho dimenticato la password dell'interfaccia web</summary>
+<summary>I forgot the web interface password</summary>
 
-Tieni premuto il tasto BOOT per 10 secondi: si cancellano WiFi e password, e la scheda riapre la rete di configurazione. Gli abbinamenti con Casa e con la TV restano.
+Hold the BOOT button for 10 seconds: WiFi and password are erased and the board opens the setup network again. The Apple Home and TV pairings are kept.
 </details>
 
 <details>
-<summary>L'immagine sul display è capovolta</summary>
+<summary>The display image is upside down</summary>
 
-Cambia `EPD_ROTATION` in `src/board.h` e ricompila.
+Change `EPD_ROTATION` in `src/board.h` and rebuild.
 </details>
 
 <details>
-<summary>Posso usarlo con un'altra TV?</summary>
+<summary>Can I use it with another TV?</summary>
 
-Oggi solo con le LG webOS. La TV è però un'integrazione intercambiabile: aggiungerne una significa scrivere una classe e registrarla. Vedi [Sviluppo](docs/sviluppo.md#aggiungere-un-tipo-di-tv).
+Today only with LG webOS TVs. The TV is a pluggable integration, though: adding one means writing a class and registering it. See [Development](docs/development.md#adding-a-tv-type).
 </details>
 
-## Contribuire
+## Contributing
 
-Segnalazioni e contributi sono benvenuti: leggi [CONTRIBUTING.md](CONTRIBUTING.md). Struttura del codice, strumenti di verifica e istruzioni per aggiungere una TV sono in [docs/sviluppo.md](docs/sviluppo.md).
+Reports and contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md). Code structure, checking tools and how to add a TV are in [docs/development.md](docs/development.md).
 
-## Licenza
+## License
 
-[GNU General Public License v3.0 o successiva](LICENSE). Le librerie e il codice di terze parti, con le rispettive licenze, sono elencati in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[GNU General Public License v3.0 or later](LICENSE). Third party libraries and code, with their licenses, are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Questo progetto non è affiliato né approvato da LG Electronics, Cambridge Audio, Apple, Home Assistant o Waveshare. I nomi e i marchi citati appartengono ai rispettivi proprietari. L'accessorio HomeKit non è certificato da Apple ed è destinato a un uso personale e non commerciale.
+This project is not affiliated with or endorsed by LG Electronics, Cambridge Audio, Apple, Home Assistant or Waveshare. Names and trademarks belong to their respective owners. The HomeKit accessory is not certified by Apple and is intended for personal, non commercial use.
