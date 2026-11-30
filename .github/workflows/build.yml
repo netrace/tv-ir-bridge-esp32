@@ -21,11 +21,11 @@ jobs:
           - env: waveshare_epaper_v1
             board: v1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.platformio
@@ -43,7 +43,7 @@ jobs:
           exit 1
       - name: Build
         run: pio run -e ${{ matrix.env }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: tv-ir-bridge-${{ matrix.board }}
           path: |
@@ -54,11 +54,11 @@ jobs:
     name: Checks on PC
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.platformio
@@ -78,7 +78,7 @@ jobs:
         run: tools/ha_discovery_test/check.sh
       - name: Display screens
         run: tools/preview/render.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: display-screens
           path: tools/preview/out/*.png
