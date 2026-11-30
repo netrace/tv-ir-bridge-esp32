@@ -1,0 +1,231 @@
+#include <Arduino.h>
+#include <ESPmDNS.h>
+#include <HomeSpan.h>
+#include <WiFi.h>
+#include <esp_random.h>
+
+#include "amp.h"
+#include "board.h"
+#include "display.h"
+#include "mqtt.h"
+#include "settings.h"
+#include "state.h"
+#include "tv_source.h"
+#include "version.h"
+#include "web.h"
+
+static const char AP_SSID[] = "TV-IR-Bridge";
+static char apPassword[9];  // random on every boot, shown on the display
+static const char QR_ID[] = "TVIR";
+static const uint16_t HOMEKIT_PORT = 1201;  // port 80 is for the web interface
+
+// HomeKit characteristics, kept to reflect changes coming from elsewhere.
+static SpanCharacteristic *hkActive = nullptr;
+static SpanCharacteristic *hkMute = nullptr;
+
+void homekitReflectPower(bool on) {
+  if (hkActive && hkActive->getVal() != (on ? 1 : 0)) hkActive->setVal(on ? 1 : 0);
+}
+
+void homekitReflectMute(bool muted) {
+  if (hkMute && hkMute->getVal<bool>() != muted) hkMute->setVal(muted);
+}
+
+// ---------------------------------------------------------------------------
+// HomeKit: the amplifier is a Television accessory with a linked speaker.
+// Power from the Home app, volume and mute from the Remote in Control Center.
+
+struct AmpTelevision : Service::Television {
+  SpanCharacteristic *active = new Characteristic::Active(0);
+  SpanCharacteristic *activeId = new Characteristic::ActiveIdentifier(1);
+  SpanCharacteristic *remoteKey = new Characteristic::RemoteKey();
+
+  AmpTelevision() : Service::Television() {
+    new Characteristic::ConfiguredName(settings.homekitName.c_str());
+    hkActive = active;
+  }
+
+  boolean update() override {
+    if (active->updated()) ampPower(active->getNewVal(), FROM_HOMEKIT);
+    return true;
+  }
+};
+
+struct AmpSpeaker : Service::TelevisionSpeaker {
+  SpanCharacteristic *mute = new Characteristic::Mute(0);
+  SpanCharacteristic *volumeType =
+      new Characteristic::VolumeControlType(Characteristic::VolumeControlType::RELATIVE);
+  SpanCharacteristic *selector = new Characteristic::VolumeSelector();
+
+  AmpSpeaker() : Service::TelevisionSpeaker() { hkMute = mute; }
+
+  boolean update() override {
+    if (mute->updated()) ampMute(mute->getNewVal(), FROM_HOMEKIT);
+    if (selector->updated()) {
+      ampVolume(selector->getNewVal() == Characteristic::VolumeSelector::VOLUME_UP, FROM_HOMEKIT);
+    }
+    return true;
+  }
+};
+
+// ---------------------------------------------------------------------------
+// TV events
+
+static void onTvConnected() {
+  logEvent("TV accesa");
+  stateSetTv(true);
+  ampTvChanged(true);
+  ampPower(true, FROM_TV);
+}
+
+static void onTvDisconnected() {
+  logEvent("TV spenta o non raggiungibile");
+  stateSetTv(false);
+  ampTvChanged(false);
+  ampPower(false, FROM_TV);
+}
+
+static void onTvPrompt() { stateSetTvPrompt(true); }
+static void onTvMute(bool muted) { ampMute(muted, FROM_TV); }
+static void onTvVolumeLevel(int level) { stateSetTvVolume(level); }
+static void onTvVolumeStep(bool up) { ampVolume(up, FROM_TV); }
+
+// ---------------------------------------------------------------------------
+// HomeSpan callbacks
+
+static void onHomeSpanStatus(HS_STATUS status) {
+  stateSetHomeSpan(status);
+  if (status == HS_PAIRED || status == HS_CONNECTED) stateSetPaired(true);
+  if (status == HS_PAIRING_NEEDED) stateSetPaired(false);
+  Serial.printf("[HomeSpan] %s\n", homeSpan.statusString(status));
+}
+
+static void onPaired(boolean paired) {
+  logEvent(paired ? "Abbinato a Casa" : "Scollegato da Casa");
+  stateSetPaired(paired);
+}
+
+static void onNetworkUp(int count) {
+  String ip = WiFi.localIP().toString();
+  String host = DEVICE_HOSTNAME ".local";
+  stateSetNetwork(true, ip.c_str(), host.c_str());
+  logEvent("WiFi connesso, IP %s", ip.c_str());
+  if (count != 1) return;  // services below survive reconnections
+
+  webBegin();
+  MDNS.addService("http", "tcp", 80);
+  mqttBegin();
+
+  TvEvents ev;
+  ev.connected = onTvConnected;
+  ev.disconnected = onTvDisconnected;
+  ev.prompt = onTvPrompt;
+  ev.muteChanged = onTvMute;
+  ev.volumeLevel = onTvVolumeLevel;
+  ev.volumeStep = onTvVolumeStep;
+  tvBegin(ev);
+}
+
+// ---------------------------------------------------------------------------
+// BOOT button: short press toggles the amplifier, 10 s erases WiFi and the web password.
+
+static void buttonLoop() {
+  static uint32_t pressedAt = 0;
+  static bool wasPressed = false;
+  bool pressed = digitalRead(BOOT_BUTTON_PIN) == LOW;
+
+  if (pressed && !wasPressed) pressedAt = millis();
+  if (!pressed && wasPressed) {
+    uint32_t held = millis() - pressedAt;
+    if (held >= 10000) {
+      // Recovery: physical access resets the network and the web password.
+      logEvent("Tasto BOOT: cancello WiFi e password web");
+      settings.webPassword = "";
+      settings.save();
+      homeSpan.processSerialCommand("X");
+    } else if (held >= 40) {
+      ampPower(!stateGet().ampOn, FROM_BUTTON);
+    }
+  }
+  wasPressed = pressed;
+}
+
+static void networkWatch() {
+  static uint32_t last = 0;
+  static bool wasUp = false;
+  if (millis() - last < 2000) return;
+  last = millis();
+  bool up = WiFi.status() == WL_CONNECTED;
+  if (wasUp && !up) {
+    stateSetNetwork(false, "", "");
+    logEvent("WiFi perso");
+  }
+  wasUp = up;
+}
+
+// ---------------------------------------------------------------------------
+
+void setup() {
+  pinMode(VBAT_PWR_PIN, OUTPUT);
+  digitalWrite(VBAT_PWR_PIN, HIGH);   // stay on when running from battery
+  pinMode(AUDIO_PWR_PIN, OUTPUT);
+  digitalWrite(AUDIO_PWR_PIN, HIGH);  // audio codec not used
+  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
+
+  Serial.begin(115200);
+  settings.load();
+  stateSetTvConfigured(tvConfigured());
+  ampBegin();
+
+  // The setup access point password is random, so a neighbour cannot join the
+  // access point and pick the WiFi network during setup.
+  static const char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";  // no 0/o, 1/l/i
+  for (int i = 0; i < 8; i++) apPassword[i] = ALPHABET[esp_random() % (sizeof(ALPHABET) - 1)];
+  apPassword[8] = 0;
+
+  // HomeKit setup payload for the QR code on the display.
+  HapQR qr;
+  DisplaySetupInfo info;
+  info.setupCode = settings.homekitCode;
+  info.qrPayload = qr.get(strtoul(settings.homekitCode.c_str(), nullptr, 10), QR_ID,
+                          (uint8_t)Category::Television);
+  info.apSsid = AP_SSID;
+  info.apPassword = apPassword;
+  displayBegin(info);
+
+  homeSpan.setPairingCode(settings.homekitCode.c_str());
+  homeSpan.setQRID(QR_ID);
+  homeSpan.setPortNum(HOMEKIT_PORT);
+  homeSpan.setApSSID(AP_SSID);
+  homeSpan.setApPassword(apPassword);
+  homeSpan.enableAutoStartAP();
+  homeSpan.setHostNameSuffix("");
+  homeSpan.setSketchVersion(FW_VERSION);
+  homeSpan.setStatusCallback(onHomeSpanStatus);
+  homeSpan.setPairCallback(onPaired);
+  homeSpan.setConnectionCallback(onNetworkUp);
+  homeSpan.begin(Category::Television, settings.homekitName.c_str(), DEVICE_HOSTNAME, "TV IR Bridge");
+
+  SPAN_ACCESSORY();
+
+  SpanService *input = new Service::InputSource();
+  new Characteristic::ConfiguredName("TV");
+  new Characteristic::Identifier(1);
+  new Characteristic::IsConfigured(1);
+  new Characteristic::CurrentVisibilityState(0);
+
+  SpanService *speaker = new AmpSpeaker();
+  (new AmpTelevision())->addLink(input)->addLink(speaker);
+
+  logEvent("Avvio completato, firmware %s", FW_VERSION);
+}
+
+void loop() {
+  homeSpan.poll();
+  tvLoop();
+  webLoop();
+  mqttLoop();
+  ampGuardLoop();
+  buttonLoop();
+  networkWatch();
+}

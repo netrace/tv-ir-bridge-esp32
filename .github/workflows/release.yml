@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Firmware (${{ matrix.board }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - env: waveshare_epaper_v2
+            board: v2
+          - env: waveshare_epaper_v1
+            board: v1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches FW_VERSION
+        run: |
+          version=$(sed -n 's/#define FW_VERSION "\(.*\)"/\1/p' src/version.h)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME, FW_VERSION $version"; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+      - name: Build
+        run: pio run -e ${{ matrix.env }}
+      - name: Rename binaries
+        run: |
+          mkdir dist
+          cp .pio/build/${{ matrix.env }}/firmware.bin dist/tv-ir-bridge-${{ matrix.board }}-firmware.bin
+          cp .pio/build/${{ matrix.env }}/firmware.factory.bin dist/tv-ir-bridge-${{ matrix.board }}-factory.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.board }}
+          path: dist/*.bin
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.bin
+          generate_release_notes: true
+          body: |
+            File per ciascuna scheda (v2 = 8 MB di flash, v1 = 4 MB):
+
+            * `tv-ir-bridge-<scheda>-factory.bin`: prima installazione, dal browser con ESP Tool all'indirizzo `0x0`
+            * `tv-ir-bridge-<scheda>-firmware.bin`: aggiornamento dall'interfaccia web
+
+            Le novità sono descritte in CHANGELOG.md.

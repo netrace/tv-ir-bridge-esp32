@@ -1,0 +1,50 @@
+name: Malfunzionamento
+description: Qualcosa non funziona come dovrebbe
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie per la segnalazione. Prima di incollare registri togli password, indirizzi e codici di abbinamento.
+        Per le vulnerabilità di sicurezza non usare questo modulo: vedi SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Versione del firmware
+      description: In fondo all'interfaccia web
+      placeholder: "0.9.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: board
+    attributes:
+      label: Scheda
+      options:
+        - V2 (8 MB di flash)
+        - V1 (4 MB di flash)
+        - Non so
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: TV e amplificatore
+      placeholder: "LG OLED55C9, Cambridge Audio 540R via Control Bus"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Cosa succede
+      description: Cosa ti aspettavi e cosa succede invece
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Come riprodurlo
+  - type: textarea
+    id: log
+    attributes:
+      label: Registro eventi o uscita seriale
+      render: text

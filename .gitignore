@@ -1,0 +1,7 @@
+.pio/
+.vscode/
+.DS_Store
+tools/preview/build/
+tools/preview/out/
+tools/ha_discovery_test/build/
+src/web_page.h
