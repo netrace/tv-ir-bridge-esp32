@@ -1,6 +1,12 @@
 name: Release
 
+# Two ways to publish a release:
+# * Actions tab → Release → "Run workflow" on main: creates the tag v<FW_VERSION>
+#   from src/version.h, builds both boards and publishes the release.
+# * Push a tag v<FW_VERSION> (or create it from the Releases page).
+
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -8,8 +14,45 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read and check the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/#define FW_VERSION "\(.*\)"/\1/p' src/version.h)
+          tag="v$version"
+          if [ -z "$version" ]; then echo "::error::FW_VERSION not found in src/version.h"; exit 1; fi
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Run the release from the main branch (started from $GITHUB_REF)"; exit 1
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+              echo "::error::Tag $tag already exists: bump FW_VERSION in src/version.h first"; exit 1
+            fi
+          elif [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match FW_VERSION $version"; exit 1
+          fi
+
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $version"; exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag from $GITHUB_SHA"
+
   build:
     name: Firmware (${{ matrix.board }})
+    needs: prepare
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -20,10 +63,6 @@ jobs:
             board: v1
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag matches FW_VERSION
-        run: |
-          version=$(sed -n 's/#define FW_VERSION "\(.*\)"/\1/p' src/version.h)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME, FW_VERSION $version"; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -42,9 +81,30 @@ jobs:
           path: dist/*.bin
 
   release:
-    needs: build
+    name: Publish release
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version='${{ needs.prepare.outputs.version }}'
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[[^]]+\]: / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ## Files
+
+          Files for each board (v2 = 8 MB flash, v1 = 4 MB):
+
+          * `tv-ir-bridge-<board>-factory.bin`: first installation, from the browser with [ESP Tool](https://espressif.github.io/esptool-js/) at address `0x0`
+          * `tv-ir-bridge-<board>-firmware.bin`: update from the web interface
+          EOF
+          cat notes.md
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
@@ -52,12 +112,8 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: TV IR Bridge ${{ needs.prepare.outputs.version }}
+          body_path: notes.md
           files: dist/*.bin
-          generate_release_notes: true
-          body: |
-            Files for each board (v2 = 8 MB flash, v1 = 4 MB):
-
-            * `tv-ir-bridge-<board>-factory.bin`: first installation, from the browser with ESP Tool at address `0x0`
-            * `tv-ir-bridge-<board>-firmware.bin`: update from the web interface
-
-            See CHANGELOG.md for what is new.

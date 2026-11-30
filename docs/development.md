@@ -140,14 +140,13 @@ node tools/docs_screenshots/shoot.js
 
 ## Continuous integration
 
-`.github/workflows/build.yml` builds both boards and runs the checks on every push and pull request. `.github/workflows/release.yml`, on a `v*` tag, builds and attaches `firmware.bin` and `factory.bin` for each board to the release.
+`.github/workflows/build.yml` builds both boards and runs the checks on every push and pull request.
 
-To publish a version: update `FW_VERSION` in `src/version.h` and `CHANGELOG.md`, then create the tag.
+`.github/workflows/release.yml` publishes a release. It checks that the version in `src/version.h` has a section in `CHANGELOG.md` and that its tag does not exist yet, builds both boards, creates the tag `v<version>` and the release, and attaches `firmware.bin` and `factory.bin` for each board. The release notes are taken from the version's section of `CHANGELOG.md`.
 
-```bash
-git tag v0.9.0
-```
+To publish a version:
 
-```bash
-git push origin v0.9.0
-```
+1. update `FW_VERSION` in `src/version.h` and move the "Unreleased" notes of `CHANGELOG.md` under the new version, then push to `main`;
+2. on GitHub, open **Actions → Release → Run workflow** on `main`.
+
+Creating the tag by hand (from the Releases page, or with `git push origin v<version>`) starts the same workflow.
