@@ -126,7 +126,14 @@ void displayBegin(const DisplaySetupInfo &info) {
   digitalWrite(EPD_PWR_PIN, LOW);  // power the panel
   delay(20);
 
-  SPI.begin(EPD_SCK_PIN, -1, EPD_MOSI_PIN, EPD_CS_PIN);
+  // Configure the control pins before GxEPD2 writes them (it writes before
+  // pinMode, which Arduino core 3 reports as an error). CS stays a GPIO
+  // driven by GxEPD2, so it is not handed to the SPI peripheral.
+  for (int pin : {EPD_CS_PIN, EPD_DC_PIN, EPD_RST_PIN}) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, HIGH);
+  }
+  SPI.begin(EPD_SCK_PIN, -1, EPD_MOSI_PIN, -1);
   epd.epd2.selectSPI(SPI, SPISettings(10000000, MSBFIRST, SPI_MODE0));
   epd.init(0, true, 10, false);
   epd.setRotation(EPD_ROTATION);

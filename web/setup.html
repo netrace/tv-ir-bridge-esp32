@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV IR Bridge setup</title>
+<style>
+/* Self contained on purpose: the phone has no Internet while it is on the setup network. */
+:root{--bg:#f4f4f2;--card:#fff;--fg:#1d1d1f;--mut:#6e6e73;--acc:#0a66c2;--bad:#c62828;--ok:#2e7d32;--bd:#ddd;--sel:#e8f0fb}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--card:#1c1c1e;--fg:#f2f2f7;--mut:#a1a1a6;--acc:#4ea1ff;--bad:#ff6b6b;--ok:#5ad16b;--bd:#333;--sel:#1d2a3b}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:480px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:22px;margin:4px 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+ul{list-style:none;margin:0;padding:0}
+li button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 10px;border:0;border-radius:10px;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+li button:hover,li button.sel{background:var(--sel)}
+li+li{border-top:1px solid var(--bd)}
+.name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars{display:flex;align-items:flex-end;gap:2px;height:14px}
+.bars i{width:4px;background:var(--bd);border-radius:1px}
+.bars i.on{background:var(--fg)}
+.lock{width:12px;height:14px;color:var(--mut)}
+label{display:block;margin:12px 0 6px;color:var(--mut);font-size:14px}
+input{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+.pw{position:relative}.pw input{padding-right:64px}
+.pw button{position:absolute;right:6px;top:6px;bottom:6px;border:0;background:none;color:var(--acc);font:inherit;font-size:14px;cursor:pointer}
+.row{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.link{border:0;background:none;color:var(--acc);font:inherit;padding:8px 0;cursor:pointer}
+.msg{margin-top:14px;padding:12px;border-radius:10px;display:none}
+.msg.show{display:block}.msg.err{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.msg.info{background:var(--sel)}
+.muted{color:var(--mut);font-size:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body><main>
+<h1>Connect TV IR Bridge to WiFi</h1>
+<p class="sub">Choose your home network. The bridge tests it before saving.</p>
+
+<section>
+<h2>Networks</h2>
+<ul id="list"><li class="muted" style="padding:10px"><span class="spin"></span>Looking for networks…</li></ul>
+<div style="display:flex;justify-content:space-between">
+<button class="link" onclick="manual()">Other network…</button>
+<button class="link" onclick="scan()">Scan again</button>
+</div>
+</section>
+
+<section>
+<form id="f" onsubmit="return connectWifi(event)">
+<label for="ssid">Network name</label>
+<input id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required>
+<label for="pw">Password</label>
+<div class="pw"><input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="63"><button type="button" onclick="toggle()" id="eye">Show</button></div>
+<p class="muted" style="margin:8px 0 0">Only 2.4 GHz networks are supported.</p>
+<div class="row"><button class="btn pri" id="go">Connect</button></div>
+<div class="msg" id="msg"></div>
+</form>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LOCK='<svg class="lock" viewBox="0 0 12 14" aria-label="secured"><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+function bars(rssi){const n=rssi>-55?4:rssi>-65?3:rssi>-75?2:1;let h='';for(let i=1;i<=4;i++)h+='<i class="'+(i<=n?'on':'')+'" style="height:'+(3+i*2.75)+'px"></i>';return '<span class="bars" aria-label="signal '+n+' of 4">'+h+'</span>'}
+function msg(kind,html){const m=$('msg');m.className='msg show '+kind;m.innerHTML=html}
+function pick(btn,ssid,secure){document.querySelectorAll('li button').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');$('ssid').value=ssid;$('pw').value='';if(secure)$('pw').focus();else $('go').focus()}
+function manual(){document.querySelectorAll('li button').forEach(b=>b.classList.remove('sel'));$('ssid').value='';$('ssid').focus()}
+function toggle(){const p=$('pw');p.type=p.type=='password'?'text':'password';$('eye').textContent=p.type=='password'?'Show':'Hide'}
+async function scan(){$('list').innerHTML='<li class="muted" style="padding:10px"><span class="spin"></span>Looking for networks…</li>';
+ for(let i=0;i<30;i++){try{const r=await(await fetch('/scan',{cache:'no-store'})).json();
+  if(!r.scanning){const n=(r.networks||[]).sort((a,b)=>b.rssi-a.rssi);
+   $('list').innerHTML=n.length?n.map((x,i)=>'<li><button type="button" data-i="'+i+'">'+bars(x.rssi)+'<span class="name">'+esc(x.ssid)+'</span>'+(x.secure?LOCK:'')+'</button></li>').join(''):'<li class="muted" style="padding:10px">No networks found. Use "Other network".</li>';
+   document.querySelectorAll('li button').forEach(b=>{const x=n[b.dataset.i];b.onclick=()=>pick(b,x.ssid,x.secure)});return}}catch(e){}
+  await new Promise(r=>setTimeout(r,1000))}
+ $('list').innerHTML='<li class="muted" style="padding:10px">Scan did not answer. Try again.</li>'}
+async function connectWifi(e){e.preventDefault();const ssid=$('ssid').value.trim(),pw=$('pw').value;
+ if(!ssid){msg('err','Enter the network name.');return false}
+ $('go').disabled=true;msg('info','<span class="spin"></span>Connecting to <b>'+esc(ssid)+'</b>…');
+ try{const r=await fetch('/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ssid,password:pw})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'Error')}catch(err){msg('err',esc(err.message));$('go').disabled=false;return false}
+ let lost=0;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,1000));
+  try{const s=await(await fetch('/state',{cache:'no-store'})).json();lost=0;
+   if(s.state=='connected'){msg('ok','<b>Connected to '+esc(s.ssid)+'.</b><br>The bridge restarts now. Switch your phone back to your usual WiFi: the display will show the next step (the Apple Home QR code).');return false}
+   if(s.state=='failed'){msg('err',esc(s.error));$('go').disabled=false;return false}}
+  catch(err){if(++lost>=6){msg('info','The connection to the bridge was interrupted, which can happen while it joins your network. If the display now shows the Apple Home QR code, setup worked. Otherwise reload this page.');$('go').disabled=false;return false}}}
+ msg('err','No answer from the bridge. Reload the page and try again.');$('go').disabled=false;return false}
+scan();
+</script></body></html>

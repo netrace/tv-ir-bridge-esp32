@@ -5,3 +5,4 @@ tools/preview/build/
 tools/preview/out/
 tools/ha_discovery_test/build/
 src/web_page.h
+src/setup_page.h

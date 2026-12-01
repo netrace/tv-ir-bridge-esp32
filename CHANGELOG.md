@@ -7,10 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 * WiFi setup screen with a QR code: scanning it with the phone camera joins the setup network directly.
+* Own WiFi setup page instead of HomeSpan's: network list with signal strength, show password, and a connection test before saving. No more HomeKit setup code field, and nothing loaded from the Internet.
+* Apple Home accessory details: manufacturer, model (the web interface address), serial number and firmware version.
 
 ### Fixed
 
 * WiFi power saving is now disabled: it added about 100 ms of latency and lost Bonjour packets, which made Apple Home pairing time out.
+* No more pin errors in the log when the display starts.
 
 ## [0.9.0] - 2026-11-30
 

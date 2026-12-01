@@ -39,7 +39,8 @@ Every build produces, in `.pio/build/<environment>/`:
 | `src/display.cpp` | e-Paper driver and refresh task |
 | `src/screens.cpp` | screen layouts, without hardware access |
 | `src/web.cpp` | web server, API and access control |
-| `web/index.html` | web page; `tools/build_web.py` compresses it into `src/web_page.h` on every build |
+| `web/index.html` | web interface; `tools/build_web.py` compresses the pages in `web/` into headers on every build |
+| `src/setup_portal.cpp`, `web/setup.html` | WiFi setup network and page (captive portal), used when no WiFi is configured |
 | `src/mqtt.cpp`, `src/ha_discovery.cpp` | Home Assistant integration |
 | `src/settings.cpp` | settings stored in NVS |
 | `src/state.cpp` | state shared between the parts, event log |

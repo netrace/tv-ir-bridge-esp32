@@ -143,9 +143,17 @@ For the V1 use `-e waveshare_epaper_v1`. There is no configuration file to edit:
 
 From the web interface, Maintenance section, upload the `firmware.bin` file of the new release. No cable needed.
 
+With a cable, flash only `firmware.bin` at address `0x10000`: WiFi, password, Apple Home pairing and settings are kept.
+
+```bash
+esptool --chip esp32s3 write-flash 0x10000 tv-ir-bridge-v2-firmware.bin
+```
+
+Do not use the `factory.bin` file for updates: it rewrites the whole flash, settings included, and the board starts again from the WiFi setup.
+
 ## First start
 
-1. **WiFi.** The display shows a QR code: scan it with the phone camera to join the `TV-IR-Bridge` setup network (the network name and its random password are also written below the code). The setup page opens by itself (otherwise go to `192.168.4.1`). Pick your network and enter its password. The "setup code" field on that page is ignored: the code shown on the display is the one that counts.
+1. **WiFi.** The display shows a QR code: scan it with the phone camera to join the `TV-IR-Bridge` setup network (the network name and its random password are also written below the code). The setup page opens by itself (otherwise go to `192.168.4.1`): pick your network and enter its password. The bridge tests the connection before saving, so a wrong password is reported right away.
 2. **Apple Home.** After the restart the display shows a QR code. In the Home app choose "Add Accessory" and scan it. Home will warn that the accessory is not certified: that is expected.
 3. **Password.** Open `http://tv-ir-bridge.local`, or the address shown on the display, and set a password. Until you do, no setting can be changed.
 4. **TV.** Enter the TV IP address and save. Turn the TV on and accept the authorization request on its screen.
@@ -183,6 +191,10 @@ The amplifier shows up in the Home app as a **Television**:
 * power on and off from the Home app, Siri and automations;
 * volume and mute from the **Remote** in Control Center, including the iPhone volume buttons;
 * when the TV changes power or mute, Home updates by itself.
+
+Home warns that the accessory is not certified: every do it yourself HomeKit accessory gets that warning, because certification is reserved to manufacturers in Apple's MFi program. Choose "Add Anyway".
+
+HomeKit has no place for a link, so the address of the web interface is shown in the accessory details, as its **Model** (`http://tv-ir-bridge.local`).
 
 ## Home Assistant
 
@@ -228,7 +240,7 @@ So that it never switches the amplifier off when it should not:
 * **Password required** before any change (user `admin`). It can only be reset with the BOOT button, so physical access is needed.
 * **CSRF protection**: a page on another site cannot control the bridge, not even with the password saved in the browser.
 * **DNS rebinding protection**: the bridge only answers requests addressed to itself.
-* **Setup network** with a random password on every boot, closed automatically after 5 minutes.
+* **Setup network** with a random password on every boot, shown only on the display.
 
 The bridge is meant for a home network: the interface uses plain HTTP and **must not be exposed to the Internet**. Known limits, and how to report a vulnerability, are in [SECURITY.md](SECURITY.md).
 

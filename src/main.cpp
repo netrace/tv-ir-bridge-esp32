@@ -9,6 +9,7 @@
 #include "display.h"
 #include "mqtt.h"
 #include "settings.h"
+#include "setup_portal.h"
 #include "state.h"
 #include "tv_source.h"
 #include "version.h"
@@ -93,8 +94,11 @@ static void onTvVolumeStep(bool up) { ampVolume(up, FROM_TV); }
 // ---------------------------------------------------------------------------
 // HomeSpan callbacks
 
+static bool portalPending = false;  // no WiFi configured: open our setup portal from loop()
+
 static void onHomeSpanStatus(HS_STATUS status) {
   stateSetHomeSpan(status);
+  if (status == HS_WIFI_NEEDED) portalPending = true;
   if (status == HS_PAIRED || status == HS_CONNECTED) stateSetPaired(true);
   if (status == HS_PAIRING_NEEDED) stateSetPaired(false);
   Serial.printf("[HomeSpan] %s\n", homeSpan.statusString(status));
@@ -201,9 +205,6 @@ void setup() {
   homeSpan.setPairingCode(settings.homekitCode.c_str());
   homeSpan.setQRID(QR_ID);
   homeSpan.setPortNum(HOMEKIT_PORT);
-  homeSpan.setApSSID(AP_SSID);
-  homeSpan.setApPassword(apPassword);
-  homeSpan.enableAutoStartAP();
   homeSpan.setHostNameSuffix("");
   homeSpan.setSketchVersion(FW_VERSION);
   homeSpan.setStatusCallback(onHomeSpanStatus);
@@ -211,7 +212,19 @@ void setup() {
   homeSpan.setConnectionCallback(onNetworkUp);
   homeSpan.begin(Category::Television, settings.homekitName.c_str(), DEVICE_HOSTNAME, "TV IR Bridge");
 
-  SPAN_ACCESSORY();
+  // Accessory details shown in the Home app (accessory settings). HomeKit has
+  // no field for a link, so the web interface address goes in "Model".
+  uint8_t mac[6];
+  WiFi.macAddress(mac);
+  char serial[18];
+  snprintf(serial, sizeof(serial), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  new SpanAccessory();
+  new Service::AccessoryInformation();
+  new Characteristic::Identify();
+  new Characteristic::Manufacturer("TV IR Bridge");
+  new Characteristic::Model("http://" DEVICE_HOSTNAME ".local");
+  new Characteristic::SerialNumber(serial);
+  new Characteristic::FirmwareRevision(FW_VERSION);
 
   SpanService *input = new Service::InputSource();
   new Characteristic::ConfiguredName("TV");
@@ -227,6 +240,12 @@ void setup() {
 
 void loop() {
   homeSpan.poll();
+  if (portalPending && !portalActive()) portalBegin(AP_SSID, apPassword);
+  if (portalActive()) {
+    portalLoop();
+    buttonLoop();
+    return;  // nothing else runs until WiFi is configured (the portal restarts the board)
+  }
   tvLoop();
   webLoop();
   mqttLoop();
