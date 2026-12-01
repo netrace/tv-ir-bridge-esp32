@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 * WiFi setup screen with a QR code: scanning it with the phone camera joins the setup network directly.
 * Own WiFi setup page instead of HomeSpan's: network list with signal strength, show password, and a connection test before saving. No more HomeKit setup code field, and nothing loaded from the Internet.
 * Apple Home accessory details: manufacturer, model (the web interface address), serial number and firmware version.
+* Find TV on the network: the web interface lists the LG webOS TVs found with SSDP and mDNS (AirPlay), and fills in the IP address with a tap.
 
 ### Fixed
 

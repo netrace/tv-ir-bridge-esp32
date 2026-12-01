@@ -35,6 +35,7 @@ Every build produces, in `.pio/build/<environment>/`:
 | `src/ir_sender.h`, `src/ir_protocol.h` | IR sender on the RMT peripheral and protocol description |
 | `src/tv_source.h`, `src/tv_source.cpp` | common TV interface and registry of TV types |
 | `src/tv_lg_webos.cpp` | LG webOS integration |
+| `src/tv_discovery.cpp` | finds TVs on the network (SSDP and mDNS), as declared by each TV type |
 | `src/lg_manifest.h` | webOS pairing manifest, from the lgtv2 project (MIT) |
 | `src/display.cpp` | e-Paper driver and refresh task |
 | `src/screens.cpp` | screen layouts, without hardware access |
@@ -70,7 +71,7 @@ Every integration implements `TvSource` (`src/tv_source.h`) and reports, through
 To add one:
 
 1. create `src/tv_<type>.h` and `src/tv_<type>.cpp` with a class extending `TvSource`, modelled on `src/tv_lg_webos.cpp`;
-2. add a line to `TV_TYPES` in `src/tv_source.cpp`: identifier, name, default port, whether it offers pairing again, function that creates the object.
+2. add a line to `TV_TYPES` in `src/tv_source.cpp`: identifier, name, default port, whether it offers pairing again, function that creates the object, and optionally how to find the TV on the network (SSDP search target, mDNS service and manufacturer). With those set, the "Find TV on the network" button works for the new type too.
 
 The "TV type" menu of the web interface updates by itself.
 

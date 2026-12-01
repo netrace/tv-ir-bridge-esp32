@@ -23,6 +23,7 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 #log{max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:var(--mut)}
 #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;max-width:90vw}
 .ok{color:var(--ok)}.no{color:var(--bad)}
+.pick{display:block;width:100%;text-align:left;margin-top:8px}.pick small{display:block;color:var(--mut);font-size:13px}.pick.pri small{color:rgba(255,255,255,.85)}
 </style>
 </head>
 <body><main>
@@ -116,6 +117,8 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>Port</label><input name="tvPort" type="number"></div>
 <div><label>Name in Apple Home</label><input name="homekitName"></div>
 </div>
+<div class="row" id="findrow" style="margin-top:10px"><button type="button" id="findbtn" onclick="findTv()">Find TV on the network</button></div>
+<div id="found"></div>
 <h3>Home Assistant (MQTT)</h3>
 <p class="note">Optional. With MQTT discovery the device shows up in Home Assistant by itself.</p>
 <label>Integration</label><select name="mqttEnabled"><option value="0">Disabled</option><option value="1">Enabled</option></select>
@@ -262,10 +265,18 @@ function applyImport(){if(!imported)return;const codes={};
 
 // ---- settings, status ----
 let tvTypes=[];
-function tvTypeChanged(){const f=$('cfg'),t=tvTypes.find(t=>t.id==f.tvType.value);if(t){f.tvPort.value=t.defaultPort;$('tvforget').style.display=t.hasPairing?'':'none'}}
+function tvTypeChanged(){const f=$('cfg'),t=tvTypes.find(t=>t.id==f.tvType.value);if(t){f.tvPort.value=t.defaultPort;$('tvforget').style.display=t.hasPairing?'':'none';$('findrow').style.display=t.discovery?'':'none';$('found').innerHTML=''}}
+async function findTv(){const f=$('cfg'),btn=$('findbtn'),box=$('found');btn.disabled=true;box.innerHTML='<p class="note">Searching the network… (about 8 seconds)</p>';
+ try{await post('/api/tv/discover',{tvType:f.tvType.value});let r={running:true};
+  for(let i=0;i<20&&r.running;i++){await new Promise(x=>setTimeout(x,1000));r=await(await fetch('/api/tv/discover')).json()}
+  if(r.running)throw new Error('The search did not finish, try again');
+  if(!r.tvs.length){box.innerHTML='<p class="note">No TV found. Check that the TV is on and on the same network, then try again, or type its IP address.</p>';return}
+  box.innerHTML='<p class="note">Tap your TV:</p>'+r.tvs.map((t,i)=>'<button type="button" class="pick" data-i="'+i+'"><b>'+esc(t.name)+'</b><small>'+esc(t.ip)+(t.model?' · '+esc(t.model):'')+' · found via '+esc(t.via)+'</small></button>').join('');
+  box.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{const t=r.tvs[b.dataset.i];f.tvHost.value=t.ip;box.querySelectorAll('.pick').forEach(x=>x.classList.remove('pri'));b.classList.add('pri');toast('Selected '+t.ip+': press Save')})}
+ catch(err){box.innerHTML='';toast(err.message)}finally{btn.disabled=false}}
 async function load(){const s=await (await fetch('/api/settings')).json();const f=$('cfg');
  tvTypes=s.tvTypes;f.tvType.innerHTML=tvTypes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');f.tvType.value=s.tvType;
- const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';
+ const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';$('findrow').style.display=tt&&tt.discovery?'':'none';
  for(const k of ['tvHost','tvPort','homekitName','floodMaxEvents','floodWindowMs','floodCooldownMs','mqttHost','mqttPort','mqttUser','mqttPrefix','guardMinutes'])f[k].value=s[k];
  f.guardEnabled.value=s.guardEnabled?'1':'0';f.guardRespectManual.value=s.guardRespectManual?'1':'0';
  f.mqttEnabled.value=s.mqttEnabled?'1':'0';fillDevice(s.device);$('devname').textContent=s.device.name;

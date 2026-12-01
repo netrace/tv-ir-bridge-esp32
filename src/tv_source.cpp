@@ -5,7 +5,8 @@
 #include "tv_lg_webos.h"
 
 const TvType TV_TYPES[] = {
-    {"lg_webos", "LG webOS", 3001, true, [] { return (TvSource *)new LgWebOsSource(); }},
+    {"lg_webos", "LG webOS", 3001, true, [] { return (TvSource *)new LgWebOsSource(); },
+     "urn:lge-com:service:webos-second-screen:1", "airplay", "LG"},
 };
 const size_t TV_TYPE_COUNT = sizeof(TV_TYPES) / sizeof(TV_TYPES[0]);
 

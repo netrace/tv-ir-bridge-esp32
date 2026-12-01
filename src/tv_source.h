@@ -41,6 +41,10 @@ struct TvType {
   uint16_t defaultPort;
   bool hasPairing;           // offers "pair again" in the web interface
   TvSource *(*create)();
+  // Network discovery (see tv_discovery.h); nullptr = not supported.
+  const char *ssdpTarget;        // SSDP search target
+  const char *mdnsService;       // mDNS service to browse over TCP, e.g. "airplay"
+  const char *mdnsManufacturer;  // text the TXT "manufacturer" record must contain
 };
 
 extern const TvType TV_TYPES[];

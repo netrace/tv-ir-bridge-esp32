@@ -156,7 +156,7 @@ Do not use the `factory.bin` file for updates: it rewrites the whole flash, sett
 1. **WiFi.** The display shows a QR code: scan it with the phone camera to join the `TV-IR-Bridge` setup network (the network name and its random password are also written below the code). The setup page opens by itself (otherwise go to `192.168.4.1`): pick your network and enter its password. The bridge tests the connection before saving, so a wrong password is reported right away.
 2. **Apple Home.** After the restart the display shows a QR code. In the Home app choose "Add Accessory" and scan it. Home will warn that the accessory is not certified: that is expected.
 3. **Password.** Open `http://tv-ir-bridge.local`, or the address shown on the display, and set a password. Until you do, no setting can be changed.
-4. **TV.** Enter the TV IP address and save. Turn the TV on and accept the authorization request on its screen.
+4. **TV.** Turn the TV on, press **Find TV on the network** in the settings and tap your TV (or type its IP address), then save. Accept the authorization request on the TV screen.
 
 Give the TV a fixed IP address, with a DHCP reservation on your router.
 
@@ -178,7 +178,7 @@ The interface, at `http://tv-ir-bridge.local`, lets you:
 * see the live status and the event log;
 * test every IR command;
 * choose the amplifier: profile, `lircd.conf` import, codes, protocol, output type;
-* set up the TV, the Apple Home name, Home Assistant, the volume event limit and the off guard;
+* find the TV on the network, and set up the Apple Home name, Home Assistant, the volume event limit and the off guard;
 * pair the TV again, unpair from Apple Home, change WiFi, restart, factory reset;
 * update the firmware.
 

@@ -11,6 +11,7 @@
 #include "mqtt.h"
 #include "settings.h"
 #include "state.h"
+#include "tv_discovery.h"
 #include "tv_source.h"
 #include "version.h"
 #include "web_page.h"
@@ -243,6 +244,7 @@ static void handleGetSettings() {
     t["name"] = TV_TYPES[i].name;
     t["defaultPort"] = TV_TYPES[i].defaultPort;
     t["hasPairing"] = TV_TYPES[i].hasPairing;
+    t["discovery"] = TV_TYPES[i].ssdpTarget != nullptr;
   }
   doc["tvHost"] = settings.tvHost;
   doc["tvPort"] = settings.tvPort;
@@ -396,6 +398,24 @@ static void handlePassword() {
   sendOk("Password saved");
 }
 
+// POST {"tvType":"lg_webos"} starts a discovery; GET returns its state and results.
+static void handleDiscoverStart() {
+  if (!allowed(ACCESS_CHANGE)) return;
+  JsonDocument doc;
+  if (!parseBody(doc)) return;
+  const TvType *type = tvTypeFind(doc["tvType"] | settings.tvType.c_str());
+  if (!type || !type->ssdpTarget) return sendError(400, "This TV type has no network discovery");
+  tvDiscoveryStart(*type);
+  sendOk();
+}
+
+static void handleDiscoverResult() {
+  if (!allowed(ACCESS_READ)) return;
+  JsonDocument doc;
+  tvDiscoveryJson(doc.to<JsonObject>());
+  sendJson(200, doc);
+}
+
 static void handleUpdateDone() {
   if (!allowed(ACCESS_CHANGE)) return;
   if (!Update.isFinished() || Update.hasError()) {
@@ -435,6 +455,8 @@ void webBegin() {
   server.on("/api/ir", HTTP_POST, handleIr);
   server.on("/api/action", HTTP_POST, handleAction);
   server.on("/api/password", HTTP_POST, handlePassword);
+  server.on("/api/tv/discover", HTTP_POST, handleDiscoverStart);
+  server.on("/api/tv/discover", HTTP_GET, handleDiscoverResult);
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.collectHeaders(COLLECT_HEADERS, 1);

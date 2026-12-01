@@ -11,6 +11,7 @@
 #include "settings.h"
 #include "setup_portal.h"
 #include "state.h"
+#include "tv_discovery.h"
 #include "tv_source.h"
 #include "version.h"
 #include "web.h"
@@ -247,6 +248,7 @@ void loop() {
     return;  // nothing else runs until WiFi is configured (the portal restarts the board)
   }
   tvLoop();
+  tvDiscoveryLoop();
   webLoop();
   mqttLoop();
   ampGuardLoop();
