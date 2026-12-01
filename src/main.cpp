@@ -106,10 +106,15 @@ static void onPaired(boolean paired) {
 }
 
 static void onNetworkUp(int count) {
+  // The board is always powered from USB: WiFi modem sleep only adds about
+  // 100 ms of latency and drops multicast (Bonjour), which breaks HomeKit
+  // pairing on weaker links. Applied on every (re)connection.
+  WiFi.setSleep(false);
+
   String ip = WiFi.localIP().toString();
   String host = DEVICE_HOSTNAME ".local";
   stateSetNetwork(true, ip.c_str(), host.c_str());
-  logEvent("WiFi connected, IP %s", ip.c_str());
+  logEvent("WiFi connected, IP %s, RSSI %d dBm", ip.c_str(), WiFi.RSSI());
   if (count != 1) return;  // services below survive reconnections
 
   webBegin();
