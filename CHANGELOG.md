@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 * Own WiFi setup page instead of HomeSpan's: network list with signal strength, show password, and a connection test before saving. No more HomeKit setup code field, and nothing loaded from the Internet.
 * Apple Home accessory details: manufacturer, model (the web interface address), serial number and firmware version.
 * Find TV on the network: the web interface lists the LG webOS TVs found with SSDP and mDNS (AirPlay), and fills in the IP address with a tap.
-* Held volume key: a burst of TV volume events becomes one held key, with the repeat frame of the original remote, instead of a series of separate commands. The repeat frame is part of the device protocol (Cambridge Audio 540R included, NEC profile, `lircd.conf` import).
+* Held volume key: a burst of TV volume events becomes one held key, sent the way the original remote sends it (full command repeated every 108 ms for the Cambridge Audio 540R), instead of a series of separate commands. An optional short repeat frame is part of the device protocol (NEC profile, `lircd.conf` import).
 
 ### Changed
 
@@ -18,11 +18,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Removed
 
-* The TV volume event limit, replaced by the held key handling and a "release after" time. Saved devices from 0.9.0 keep working: the Cambridge timing gets the repeat frame, other devices start without one.
+* The TV volume event limit, replaced by the held key handling and a "release after" time. Saved devices from 0.9.0 keep working.
 
 ### Fixed
 
-* TV volume keys did nothing on webOS versions that report the volume level without the key that changed it: the bridge now follows the level. The event log says once per boot when this happens.
+* LG TV volume keys did nothing: the key that changed the volume was never read from the TV message. When a webOS version does not report it, the bridge now follows the level, and says so once per boot in the event log.
 
 * WiFi power saving is now disabled: it added about 100 ms of latency and lost Bonjour packets, which made Apple Home pairing time out.
 * No more pin errors in the log when the display starts.

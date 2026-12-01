@@ -106,7 +106,7 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>Repeat pulse (0 = no repeat frame)</label><input name="repeatMark" type="number"></div><div><label>Repeat space</label><input name="repeatSpace" type="number"></div>
 <div><label>Header before the repeat frame</label><select name="repeatHeader"><option value="1">Yes</option><option value="0">No</option></select></div>
 </div>
-<p class="note">The repeat frame is what the original remote sends while a key is held. With it, holding the TV volume key gives one continuous press instead of separate steps.</p>
+<p class="note">The repeat frame is the short frame some remotes (NEC) send while a key is held. Leave it at 0 if the original remote repeats the whole command instead (NECx2, Cambridge Audio, Sony): a held key then repeats the full command.</p>
 </details>
 
 <div class="row" style="margin-top:16px"><button class="pri">Save device</button></div>
@@ -133,7 +133,7 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>Discovery prefix</label><input name="mqttPrefix"></div>
 </div>
 <h3>TV volume</h3>
-<p class="note">The TV reports a held volume key as separate events. The bridge turns them into one held key (with the device's repeat frame) and releases it when the events stop for this long. Lower it if the volume keeps moving after you let go; raise it if a held key stutters. The event log shows the interval of the TV events after each hold.</p>
+<p class="note">The TV reports a held volume key as separate events. The bridge turns them into one held key, as the device's own remote sends it, and releases it when the events stop for this long. Lower it if the volume keeps moving after you let go; raise it if a held key stutters. The event log shows the interval of the TV events after each hold.</p>
 <div class="two">
 <div><label>Release after (ms)</label><input name="volumeReleaseMs" type="number" min="100" max="2000"></div>
 </div>
@@ -186,7 +186,7 @@ function hex(n){return n==null?'':'0x'+n.toString(16).toUpperCase().padStart(8,'
 const NECP={headerMark:9000,headerSpace:4500,oneMark:560,oneSpace:1690,zeroMark:560,zeroSpace:560,trailMark:560,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38000,repeatMark:9000,repeatSpace:2250,repeatHeader:false};
 const SONY={headerMark:2400,headerSpace:600,oneMark:1200,oneSpace:600,zeroMark:600,zeroSpace:600,trailMark:0,frames:3,constLength:true,gapUs:45000,carrierHz:40000,repeatMark:0,repeatSpace:0,repeatHeader:false};
 const PRESETS={
-cambridge540r:{name:'Cambridge Audio 540R',protocol:{headerMark:4512,headerSpace:4512,oneMark:564,oneSpace:1692,zeroMark:564,zeroSpace:564,trailMark:564,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38400,repeatMark:564,repeatSpace:564,repeatHeader:true},
+cambridge540r:{name:'Cambridge Audio 540R',protocol:{headerMark:4512,headerSpace:4512,oneMark:564,oneSpace:1692,zeroMark:564,zeroSpace:564,trailMark:564,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38400,repeatMark:0,repeatSpace:0,repeatHeader:false},
  codes:{amp_on:0x030302FD,amp_off:0x0303827D,vol_up:0x0303C03F,vol_down:0x0303F807,mute_on:0x030342BD,mute_off:0x0303C23D,amp_toggle:0x030330CF,mute_toggle:null}},
 nec:{name:'NEC device',protocol:NECP},
 necx:{name:'NECx device',protocol:{...NECP,headerMark:4500,headerSpace:4500,repeatMark:0,repeatSpace:0}},

@@ -229,7 +229,9 @@ Many devices have a single key for power, or for mute. In that case use the **to
 
 The TV reports a held volume key as a stream of separate events. Sending one full command per event makes the amplifier step, stop and step again, and commands pile up.
 
-If the device has a **repeat frame** (the short frame its own remote sends while a key is held), the bridge turns a burst of TV events into one held key: a full command, then repeat frames every 108 ms, until the TV events stop for 300 ms (configurable). The Cambridge Audio 540R profile includes it. Devices without a repeat frame get one command per event, never more than three behind, and a change of direction drops the steps still waiting.
+The bridge turns a burst of TV events into one held key, sent the way the device's own remote sends it: the full command, then one frame every 108 ms until the TV events stop for 200 ms (configurable). That frame is the full command again for remotes that repeat it while held (NECx2, like the Cambridge Audio remotes, and Sony), or the short **repeat frame** for remotes that have one (NEC). The repeat frame is part of the device protocol.
+
+A single press stays a single command, and a change of direction stops the held key at once.
 
 After each hold the event log shows how many events the TV sent and over how long: useful to tune the release time.
 

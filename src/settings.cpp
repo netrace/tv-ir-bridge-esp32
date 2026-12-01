@@ -19,7 +19,7 @@ static const uint16_t CAMBRIDGE_PRESENT = 0x7F;  // everything but MUTE_TOGGLE
 static Preferences prefs;
 
 // The protocol is stored as a blob. Version 0.9 stored it without the
-// repeat frame fields: load what is there and decide the repeat frame.
+// repeat frame fields: load what is there, without a repeat frame.
 static const size_t PROTOCOL_V1_SIZE = offsetof(IrProtocol, repeatMark);
 
 static void loadProtocol(size_t len) {
@@ -27,13 +27,8 @@ static void loadProtocol(size_t len) {
   if (len == sizeof(IrProtocol)) {
     prefs.getBytes("ir_proto", &p, sizeof(IrProtocol));
   } else if (len == PROTOCOL_V1_SIZE) {
-    p = IrProtocol();
+    p = IrProtocol();  // no repeat frame
     prefs.getBytes("ir_proto", &p, PROTOCOL_V1_SIZE);
-    // Keep the Cambridge repeat frame only for the Cambridge timing.
-    IrProtocol cambridge = cambridge540rProtocol();
-    if (p.headerMark != cambridge.headerMark || p.oneSpace != cambridge.oneSpace ||
-        p.bits != cambridge.bits || p.carrierHz != cambridge.carrierHz)
-      p.repeatMark = 0;
   }
 }
 
@@ -68,7 +63,7 @@ void Settings::load() {
   mqttPassword = prefs.getString("mq_pwd", "");
   mqttPrefix = prefs.getString("mq_prefix", "homeassistant");
 
-  volumeReleaseMs = prefs.getUShort("vol_rel", 300);
+  volumeReleaseMs = prefs.getUShort("vol_rel", 200);
   guardEnabled = prefs.getBool("gd_on", true);
   guardMinutes = prefs.getUShort("gd_min", 10);
   guardRespectManual = prefs.getBool("gd_man", true);

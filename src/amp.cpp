@@ -107,14 +107,15 @@ void ampMute(bool muted, AmpSource src) {
 // one full command per event makes the amplifier step, stop, step: with a
 // motorized volume knob it stutters, and commands pile up behind each other.
 //
-// With a repeat frame (as the original remote sends while a key is held) a
-// burst of TV events becomes one long press: the first event sends the full
-// command; from the second event on, repeat frames follow at the frame rate
-// until no event has arrived for settings.volumeReleaseMs.
+// Instead, a burst of TV events becomes one long press, sent the way the
+// device's own remote sends a held key: the full command on the first event,
+// then, from the second event on, one frame per frame period until no event
+// has arrived for settings.volumeReleaseMs. That frame is the protocol's
+// short repeat frame when it has one (NEC, NECx1), otherwise the full command
+// again (NECx2, as the Cambridge Audio remotes).
 //
-// Without a repeat frame, events become full commands, sent one per frame
-// period from loop() and never more than MAX_PENDING behind; a change of
-// direction drops the steps still waiting.
+// Commands from the web, Apple Home and Home Assistant are single steps,
+// queued at most MAX_PENDING deep. A change of direction drops what waits.
 //
 // Nothing here waits: ampVolumeLoop() sends a frame when the slot is free.
 
@@ -126,16 +127,15 @@ static struct {
   uint8_t framesLeft = 0;    // frames still to send for the current command
   bool burst = false;        // TV events arriving
   uint32_t firstEvent = 0, lastEvent = 0;
-  uint16_t events = 0, commands = 0, repeats = 0, dropped = 0;
+  uint16_t events = 0, commands = 0, repeats = 0;
 } vol;
 
 static IrCommand volCommand() { return vol.dir > 0 ? IR_VOL_UP : IR_VOL_DOWN; }
 
 static void endBurst() {
   if (vol.burst && vol.events > 1) {
-    logEvent("TV volume %s held: %u events in %lu ms, %u commands, %u repeats%s", vol.dir > 0 ? "up" : "down",
-             vol.events, (unsigned long)(vol.lastEvent - vol.firstEvent), vol.commands, vol.repeats,
-             vol.dropped ? ", some steps dropped" : "");
+    logEvent("TV volume %s held: %u events in %lu ms, %u commands, %u repeat frames", vol.dir > 0 ? "up" : "down",
+             vol.events, (unsigned long)(vol.lastEvent - vol.firstEvent), vol.commands, vol.repeats);
   }
   vol.burst = false;
 }
@@ -167,12 +167,9 @@ void ampVolume(bool up, AmpSource src) {
   if (!vol.burst) {
     vol.burst = true;
     vol.firstEvent = now;
-    vol.events = vol.commands = vol.repeats = vol.dropped = 0;
+    vol.events = vol.commands = vol.repeats = 0;
     vol.pending = 1;
     logEvent("IR %s from TV", IR_COMMAND_NAMES[cmd]);
-  } else if (!ir.hasRepeat()) {
-    if (vol.pending < MAX_PENDING) vol.pending++;
-    else vol.dropped++;
   }
   vol.events++;
   vol.lastEvent = now;
@@ -192,11 +189,11 @@ void ampVolumeLoop() {
     ir.sendFrame(settings.ir[volCommand()]);
     vol.framesLeft = ir.framesPerCommand() - 1;
     vol.commands++;
-  } else if (vol.burst && vol.events > 1 && ir.hasRepeat()) {
+  } else if (vol.burst && vol.events > 1) {
     // A receiver releases the key soon after the repeats stop, and then
-    // ignores repeats: after a pause (slow TV events) send a command again.
-    // A command too many is one extra step; a lost hold is worse.
-    if (ir.idleUs() > ir.periodUs() / 5) {
+    // ignores repeat frames: after a pause (slow TV events) send a command
+    // again. A command too many is one extra step; a lost hold is worse.
+    if (!ir.hasRepeat() || ir.idleUs() > ir.periodUs() / 5) {
       ir.sendFrame(settings.ir[volCommand()]);
       vol.commands++;
     } else {

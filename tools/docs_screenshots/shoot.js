@@ -12,7 +12,7 @@ const device = {
   name: 'Cambridge Audio 540R', modulated: false, inverted: false,
   protocol: { headerMark: 4512, headerSpace: 4512, oneMark: 564, oneSpace: 1692, zeroMark: 564, zeroSpace: 564,
     trailMark: 564, bits: 32, frames: 1, constLength: true, gapUs: 108000, carrierHz: 38400,
-    repeatMark: 564, repeatSpace: 564, repeatHeader: true },
+    repeatMark: 0, repeatSpace: 0, repeatHeader: false },
   codes: { amp_on: 0x030302FD, amp_off: 0x0303827D, vol_up: 0x0303C03F, vol_down: 0x0303F807,
     mute_on: 0x030342BD, mute_off: 0x0303C23D, amp_toggle: 0x030330CF, mute_toggle: null },
 };
@@ -20,7 +20,7 @@ const settings = {
   tvType: 'lg_webos', tvTypes: [{ id: 'lg_webos', name: 'LG webOS', defaultPort: 3001, hasPairing: true }],
   tvHost: '192.168.1.20', tvPort: 3001, homekitName: 'Cambridge Amp', homekitCode: '48273615',
   mqttEnabled: true, mqttHost: '192.168.1.10', mqttPort: 1883, mqttUser: 'mqtt', mqttPrefix: 'homeassistant',
-  volumeReleaseMs: 300,
+  volumeReleaseMs: 200,
   guardEnabled: true, guardMinutes: 10, guardRespectManual: true, device, version: '0.9.0',
 };
 const status = {

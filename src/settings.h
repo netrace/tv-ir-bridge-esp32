@@ -45,7 +45,7 @@ struct Settings {
   String mqttPrefix = "homeassistant";
 
   // TV volume held: the hold ends this long after the last TV volume event.
-  uint16_t volumeReleaseMs = 300;
+  uint16_t volumeReleaseMs = 200;
 
   // Off guard: while the TV is off, repeat AMP_OFF every guardMinutes.
   bool guardEnabled = true;
