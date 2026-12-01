@@ -103,7 +103,10 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>Gap between frames</label><input name="gapUs" type="number"></div><div><label>Frames per command</label><input name="frames" type="number"></div>
 <div><label>Frame length</label><select name="constLength"><option value="1">Constant (the gap includes the frame)</option><option value="0">Variable (gap after the frame)</option></select></div>
 <div><label>Carrier (Hz, modulated output only)</label><input name="carrierHz" type="number"></div>
+<div><label>Repeat pulse (0 = no repeat frame)</label><input name="repeatMark" type="number"></div><div><label>Repeat space</label><input name="repeatSpace" type="number"></div>
+<div><label>Header before the repeat frame</label><select name="repeatHeader"><option value="1">Yes</option><option value="0">No</option></select></div>
 </div>
+<p class="note">The repeat frame is what the original remote sends while a key is held. With it, holding the TV volume key gives one continuous press instead of separate steps.</p>
 </details>
 
 <div class="row" style="margin-top:16px"><button class="pri">Save device</button></div>
@@ -129,11 +132,10 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>Password</label><input name="mqttPassword" type="password" placeholder="unchanged" autocomplete="new-password"></div>
 <div><label>Discovery prefix</label><input name="mqttPrefix"></div>
 </div>
-<h3>TV volume event limit</h3>
+<h3>TV volume</h3>
+<p class="note">The TV reports a held volume key as separate events. The bridge turns them into one held key (with the device's repeat frame) and releases it when the events stop for this long. Lower it if the volume keeps moving after you let go; raise it if a held key stutters. The event log shows the interval of the TV events after each hold.</p>
 <div class="two">
-<div><label>Max events per window</label><input name="floodMaxEvents" type="number"></div>
-<div><label>Window (ms)</label><input name="floodWindowMs" type="number"></div>
-<div><label>Pause after the limit (ms)</label><input name="floodCooldownMs" type="number"></div>
+<div><label>Release after (ms)</label><input name="volumeReleaseMs" type="number" min="100" max="2000"></div>
 </div>
 <h3>Off guard</h3>
 <p class="note">While the TV is off, repeats AMP_OFF at regular intervals: fixes a lost command or a power on from the original remote. Works only with a dedicated AMP_OFF code (a toggle would switch the device on) and only while WiFi is connected.</p>
@@ -172,7 +174,7 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <script>
 const $=id=>document.getElementById(id);
 const CMDS=['amp_on','amp_off','vol_up','vol_down','mute_on','mute_off','amp_toggle','mute_toggle'];
-const PROTO=['headerMark','headerSpace','oneMark','oneSpace','zeroMark','zeroSpace','trailMark','bits','gapUs','frames','carrierHz'];
+const PROTO=['headerMark','headerSpace','oneMark','oneSpace','zeroMark','zeroSpace','trailMark','bits','gapUs','frames','carrierHz','repeatMark','repeatSpace'];
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',3500)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
@@ -181,19 +183,19 @@ function act(a,q){if(q&&!confirm(q))return;post('/api/action',{action:a}).then(j
 function hex(n){return n==null?'':'0x'+n.toString(16).toUpperCase().padStart(8,'0')}
 
 // ---- device profiles (codes only where they are known) ----
-const NECP={headerMark:9000,headerSpace:4500,oneMark:560,oneSpace:1690,zeroMark:560,zeroSpace:560,trailMark:560,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38000};
-const SONY={headerMark:2400,headerSpace:600,oneMark:1200,oneSpace:600,zeroMark:600,zeroSpace:600,trailMark:0,frames:3,constLength:true,gapUs:45000,carrierHz:40000};
+const NECP={headerMark:9000,headerSpace:4500,oneMark:560,oneSpace:1690,zeroMark:560,zeroSpace:560,trailMark:560,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38000,repeatMark:9000,repeatSpace:2250,repeatHeader:false};
+const SONY={headerMark:2400,headerSpace:600,oneMark:1200,oneSpace:600,zeroMark:600,zeroSpace:600,trailMark:0,frames:3,constLength:true,gapUs:45000,carrierHz:40000,repeatMark:0,repeatSpace:0,repeatHeader:false};
 const PRESETS={
-cambridge540r:{name:'Cambridge Audio 540R',protocol:{headerMark:4512,headerSpace:4512,oneMark:564,oneSpace:1692,zeroMark:564,zeroSpace:564,trailMark:564,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38400},
+cambridge540r:{name:'Cambridge Audio 540R',protocol:{headerMark:4512,headerSpace:4512,oneMark:564,oneSpace:1692,zeroMark:564,zeroSpace:564,trailMark:564,bits:32,frames:1,constLength:true,gapUs:108000,carrierHz:38400,repeatMark:564,repeatSpace:564,repeatHeader:true},
  codes:{amp_on:0x030302FD,amp_off:0x0303827D,vol_up:0x0303C03F,vol_down:0x0303F807,mute_on:0x030342BD,mute_off:0x0303C23D,amp_toggle:0x030330CF,mute_toggle:null}},
 nec:{name:'NEC device',protocol:NECP},
-necx:{name:'NECx device',protocol:{...NECP,headerMark:4500,headerSpace:4500}},
+necx:{name:'NECx device',protocol:{...NECP,headerMark:4500,headerSpace:4500,repeatMark:0,repeatSpace:0}},
 sony12:{name:'Sony device',protocol:{...SONY,bits:12}},
 sony15:{name:'Sony device',protocol:{...SONY,bits:15}},
 sony20:{name:'Sony device',protocol:{...SONY,bits:20}}};
 
 function fillDevice(d){const f=$('dev');f.devName.value=d.name;
- for(const k of PROTO)f[k].value=d.protocol[k];f.constLength.value=d.protocol.constLength?'1':'0';
+ for(const k of PROTO)f[k].value=d.protocol[k]??0;f.constLength.value=d.protocol.constLength?'1':'0';f.repeatHeader.value=d.protocol.repeatHeader?'1':'0';
  if(d.codes)for(const k of CMDS)f[k].value=hex(d.codes[k]);
  if(d.modulated!=null)f.modulated.value=d.modulated?'1':'0';if(d.inverted!=null)f.inverted.value=d.inverted?'1':'0'}
 function applyPreset(k){const p=PRESETS[k];if(!p)return;
@@ -203,7 +205,7 @@ function applyPreset(k){const p=PRESETS[k];if(!p)return;
 async function saveDevice(e){e.preventDefault();const f=$('dev');const d={name:f.devName.value.trim(),protocol:{},codes:{},
  modulated:f.modulated.value=='1',inverted:f.inverted.value=='1'};
  for(const k of PROTO){const v=parseInt(f[k].value);if(isNaN(v)){toast('Invalid value: '+k);return false}d.protocol[k]=v}
- d.protocol.constLength=f.constLength.value=='1';
+ d.protocol.constLength=f.constLength.value=='1';d.protocol.repeatHeader=f.repeatHeader.value=='1';
  for(const k of CMDS){const t=f[k].value.trim();if(!t){d.codes[k]=null;continue}
   if(!/^(0x)?[0-9a-f]+$/i.test(t)){toast('Invalid '+k.toUpperCase()+' code');return false}d.codes[k]=parseInt(t,16)}
  try{await post('/api/settings',{device:d});toast('Device saved');load()}catch(err){toast(err.message)}return false}
@@ -236,11 +238,12 @@ function convert(r){const p=r.p,num=(k,i=0,d=0)=>p[k]&&p[k][i]!=null?Number(p[k]
  if(reverse){pre=rev(pre,BigInt(preB));post=rev(post,BigInt(postB))}
  const buttons=r.codes.map(c=>{let v=big(c.code);if(reverse)v=rev(v,BigInt(bits));
   const full=(((pre<<BigInt(bits))|v)<<BigInt(postB))|post;return {name:c.name,code:Number(full)}});
- if(p.repeat)warn.push('The short repeat code is ignored: every frame repeats the full code.');
+ if(p.repeat_gap&&num('repeat_gap')!=num('gap'))warn.push('repeat_gap is not supported: repeat frames use the normal gap.');
  if((p.toggle_bit&&Number(p.toggle_bit[0]))||(p.toggle_bit_mask&&Number(p.toggle_bit_mask[0])))warn.push('The toggle bit (toggle_bit) is not supported.');
  const protocol={headerMark:num('header',0),headerSpace:num('header',1),oneMark:num('one',0),oneSpace:num('one',1),
   zeroMark:num('zero',0),zeroSpace:num('zero',1),trailMark:num('ptrail'),bits:total,
-  frames:Math.min(5,1+num('min_repeat')),constLength:flags.includes('CONST_LENGTH'),gapUs:num('gap',0,40000),carrierHz:num('frequency',0,38000)};
+  frames:Math.min(5,1+num('min_repeat')),constLength:flags.includes('CONST_LENGTH'),gapUs:num('gap',0,40000),carrierHz:num('frequency',0,38000),
+  repeatMark:num('repeat',0),repeatSpace:num('repeat',1),repeatHeader:flags.includes('REPEAT_HEADER')};
  return {name:(p.name||['Device'])[0],protocol,buttons,warn}}
 const GUESS={amp_on:/^(KEY_)?(POWER_?ON|PWR_?ON|AMP_?ON|ON)$/,amp_off:/^(KEY_)?(POWER_?OFF|PWR_?OFF|AMP_?OFF|OFF|STANDBY)$/,
  amp_toggle:/^(KEY_)?(POWER|PWR|POWER_?TOGGLE|AMP_?TOGGLE|ON_?OFF|STANDBY_?ON|KEY_SLEEP)$/,
@@ -277,7 +280,7 @@ async function findTv(){const f=$('cfg'),btn=$('findbtn'),box=$('found');btn.dis
 async function load(){const s=await (await fetch('/api/settings')).json();const f=$('cfg');
  tvTypes=s.tvTypes;f.tvType.innerHTML=tvTypes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');f.tvType.value=s.tvType;
  const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';$('findrow').style.display=tt&&tt.discovery?'':'none';
- for(const k of ['tvHost','tvPort','homekitName','floodMaxEvents','floodWindowMs','floodCooldownMs','mqttHost','mqttPort','mqttUser','mqttPrefix','guardMinutes'])f[k].value=s[k];
+ for(const k of ['tvHost','tvPort','homekitName','volumeReleaseMs','mqttHost','mqttPort','mqttUser','mqttPrefix','guardMinutes'])f[k].value=s[k];
  f.guardEnabled.value=s.guardEnabled?'1':'0';f.guardRespectManual.value=s.guardRespectManual?'1':'0';
  f.mqttEnabled.value=s.mqttEnabled?'1':'0';fillDevice(s.device);$('devname').textContent=s.device.name;
  $('t_amp_toggle').style.display=s.device.codes.amp_toggle==null?'none':'';$('t_mute_toggle').style.display=s.device.codes.mute_toggle==null?'none':'';
@@ -285,7 +288,7 @@ async function load(){const s=await (await fetch('/api/settings')).json();const 
 async function save(e){e.preventDefault();const f=$('cfg');const b={};
  for(const k of ['tvType','tvHost','homekitName','mqttHost','mqttUser','mqttPrefix'])b[k]=f[k].value.trim();
  b.mqttEnabled=f.mqttEnabled.value=='1';if(f.mqttPassword.value)b.mqttPassword=f.mqttPassword.value;
- for(const k of ['tvPort','mqttPort','floodMaxEvents','floodWindowMs','floodCooldownMs','guardMinutes'])b[k]=parseInt(f[k].value);
+ for(const k of ['tvPort','mqttPort','volumeReleaseMs','guardMinutes'])b[k]=parseInt(f[k].value);
  b.guardEnabled=f.guardEnabled.value=='1';b.guardRespectManual=f.guardRespectManual.value=='1';
  try{const j=await post('/api/settings',b);f.mqttPassword.value='';toast(j.reboot?'Saved, restarting…':'Saved')}catch(err){toast(err.message)}return false}
 async function refresh(){try{const s=await (await fetch('/api/status')).json();

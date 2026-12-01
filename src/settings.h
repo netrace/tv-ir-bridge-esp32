@@ -44,9 +44,8 @@ struct Settings {
   String mqttPassword;
   String mqttPrefix = "homeassistant";
 
-  uint16_t floodMaxEvents = 15;
-  uint16_t floodWindowMs = 1000;
-  uint16_t floodCooldownMs = 2000;
+  // TV volume held: the hold ends this long after the last TV volume event.
+  uint16_t volumeReleaseMs = 300;
 
   // Off guard: while the TV is off, repeat AMP_OFF every guardMinutes.
   bool guardEnabled = true;

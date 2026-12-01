@@ -162,6 +162,9 @@ static void writeDevice(JsonObject d) {
   pr["constLength"] = p.constLength;
   pr["gapUs"] = p.gapUs;
   pr["carrierHz"] = p.carrierHz;
+  pr["repeatMark"] = p.repeatMark;
+  pr["repeatSpace"] = p.repeatSpace;
+  pr["repeatHeader"] = p.repeatHeader;
   JsonObject codes = d["codes"].to<JsonObject>();
   for (int i = 0; i < IR_COMMAND_COUNT; i++) {
     if (settings.hasIr((IrCommand)i)) {
@@ -196,6 +199,11 @@ static const char *readDevice(JsonObjectConst d) {
   if (!inRange(pr["frames"], 1, 5)) return "Invalid frames per command (1-5)";
   if (!inRange(pr["gapUs"], 0, 500000)) return "Invalid gap (0-500000 us)";
   if (!inRange(pr["carrierHz"], 20000, 60000)) return "Invalid carrier (20000-60000 Hz)";
+  // Repeat frame: optional, both 0 = none.
+  JsonVariantConst rm = pr["repeatMark"], rs = pr["repeatSpace"];
+  bool hasRepeat = !rm.isNull() && rm.as<uint32_t>() != 0;
+  if (hasRepeat && (!inRange(rm, 50, 30000) || !inRange(rs, 50, 30000)))
+    return "Invalid repeat frame timing (50-30000 us)";
 
   IrProtocol p;
   p.headerMark = pr["headerMark"];
@@ -210,6 +218,9 @@ static const char *readDevice(JsonObjectConst d) {
   p.constLength = pr["constLength"] | true;
   p.gapUs = pr["gapUs"];
   p.carrierHz = pr["carrierHz"];
+  p.repeatMark = hasRepeat ? rm.as<uint16_t>() : 0;
+  p.repeatSpace = hasRepeat ? rs.as<uint16_t>() : 0;
+  p.repeatHeader = hasRepeat && (pr["repeatHeader"] | false);
 
   uint32_t codes[IR_COMMAND_COUNT];
   uint16_t present = 0;
@@ -256,9 +267,7 @@ static void handleGetSettings() {
   doc["mqttPort"] = settings.mqttPort;
   doc["mqttUser"] = settings.mqttUser;
   doc["mqttPrefix"] = settings.mqttPrefix;
-  doc["floodMaxEvents"] = settings.floodMaxEvents;
-  doc["floodWindowMs"] = settings.floodWindowMs;
-  doc["floodCooldownMs"] = settings.floodCooldownMs;
+  doc["volumeReleaseMs"] = settings.volumeReleaseMs;
   doc["guardEnabled"] = settings.guardEnabled;
   doc["guardMinutes"] = settings.guardMinutes;
   doc["guardRespectManual"] = settings.guardRespectManual;
@@ -280,6 +289,8 @@ static void handlePostSettings() {
   name.trim();
   if (port == 0) return sendError(400, "Invalid port");
   if (name.isEmpty() || name.length() > 32) return sendError(400, "Invalid name (1-32 characters)");
+  int release = doc["volumeReleaseMs"] | (int)settings.volumeReleaseMs;
+  if (release < 100 || release > 2000) return sendError(400, "Invalid volume release time (100-2000 ms)");
 
   bool reboot = type != settings.tvType || host != settings.tvHost || port != settings.tvPort ||
                 name != settings.homekitName;
@@ -313,9 +324,7 @@ static void handlePostSettings() {
     settings.mqttPrefix = mqPrefix;
     if (doc["mqttPassword"].is<const char *>()) settings.mqttPassword = doc["mqttPassword"].as<String>();
   }
-  settings.floodMaxEvents = doc["floodMaxEvents"] | settings.floodMaxEvents;
-  settings.floodWindowMs = doc["floodWindowMs"] | settings.floodWindowMs;
-  settings.floodCooldownMs = doc["floodCooldownMs"] | settings.floodCooldownMs;
+  settings.volumeReleaseMs = release;
   if (doc["guardMinutes"].is<int>()) {
     int minutes = doc["guardMinutes"];
     if (minutes < 1 || minutes > 240) return sendError(400, "Invalid off guard interval (1-240 minutes)");

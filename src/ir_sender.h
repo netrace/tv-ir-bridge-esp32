@@ -18,6 +18,9 @@
 //               wired "Control Bus" input, which expects unmodulated TTL
 //               commands. This is what lirc_rpi produced with softcarrier=0.
 // "inverted" swaps the levels (idle high, low during pulses).
+//
+// Frames go out in the background (rmtWriteAsync). Each frame books the next
+// frame slot: callers in loop() check canSend() instead of waiting.
 class IrSender {
  public:
   explicit IrSender(int pin) : pin_(pin) {}
@@ -38,40 +41,79 @@ class IrSender {
     if (ready_) applyOutput();
   }
 
+  bool hasRepeat() const { return protocol_.repeatMark != 0; }
+  uint8_t framesPerCommand() const { return protocol_.frames; }
+
+  // True when the previous frame period is over and a new frame can start.
+  bool canSend() const { return ready_ && (int32_t)(micros() - nextFrameUs_) >= 0; }
+
+  // How long the output has been free, and the period of the last frame.
+  uint32_t idleUs() const {
+    int32_t d = micros() - nextFrameUs_;
+    return d > 0 ? d : 0;
+  }
+  uint32_t periodUs() const { return nextFrameUs_ - lastBegin_; }
+
+  // Full command (all its frames). Waits for the frame slots, but returns as
+  // soon as the last frame has started: the RMT sends it in the background.
   void send(uint32_t code) {
     if (!ready_) return;
-    for (int f = 0; f < protocol_.frames; f++) sendFrame(code);
+    for (int f = 0; f < protocol_.frames; f++) {
+      waitSlot();
+      sendFrame(code);
+    }
+  }
+
+  // One frame of a command, or one repeat frame; call only when canSend().
+  void sendFrame(uint32_t code) {
+    const IrProtocol &p = protocol_;
+    n_ = 0;
+    uint32_t length = 0;
+    if (p.headerMark) frame_[n_++] = symbol(p.headerMark, p.headerSpace, length);
+    for (int bit = p.bits - 1; bit >= 0; bit--) {
+      bool one = (code >> bit) & 1;
+      frame_[n_++] = symbol(one ? p.oneMark : p.zeroMark, one ? p.oneSpace : p.zeroSpace, length);
+    }
+    if (p.trailMark) frame_[n_++] = symbol(p.trailMark, 100, length);
+    start(length);
+  }
+
+  void sendRepeat() {
+    const IrProtocol &p = protocol_;
+    if (!p.repeatMark) return;
+    n_ = 0;
+    uint32_t length = 0;
+    if (p.repeatHeader && p.headerMark) frame_[n_++] = symbol(p.headerMark, p.headerSpace, length);
+    frame_[n_++] = symbol(p.repeatMark, p.repeatSpace, length);
+    if (p.trailMark) frame_[n_++] = symbol(p.trailMark, 100, length);
+    start(length);
   }
 
  private:
   static constexpr uint16_t kMaxDuration = 32767;  // RMT symbol limit (15 bits)
 
-  void sendFrame(uint32_t code) {
-    const IrProtocol &p = protocol_;
-    // Wait for the gap left by the previous frame.
+  void waitSlot() {
     uint32_t now = micros();
     if ((int32_t)(nextFrameUs_ - now) > 0) delayMicroseconds(nextFrameUs_ - now);
+  }
 
-    rmt_data_t frame[34];
-    size_t n = 0;
-    uint32_t length = 0;
-    if (p.headerMark) frame[n++] = symbol(p.headerMark, p.headerSpace, length);
-    for (int bit = p.bits - 1; bit >= 0; bit--) {
-      bool one = (code >> bit) & 1;
-      frame[n++] = symbol(one ? p.oneMark : p.zeroMark, one ? p.oneSpace : p.zeroSpace, length);
-    }
-    if (p.trailMark) frame[n++] = symbol(p.trailMark, 100, length);
-
-    uint32_t start = micros();
-    rmtWrite(pin_, frame, n, RMT_WAIT_FOR_EVER);
+  // Starts the frame in frame_ and books the next slot (lircd: with
+  // CONST_LENGTH the gap is the whole frame period, otherwise it follows it).
+  void start(uint32_t length) {
+    while (!rmtTransmitCompleted(pin_)) delayMicroseconds(50);  // never expected
+    uint32_t begin = micros();
+    lastBegin_ = begin;
+    rmtWriteAsync(pin_, frame_, n_);
+    const IrProtocol &p = protocol_;
     if (p.constLength && p.gapUs > length) {
-      nextFrameUs_ = start + p.gapUs;
+      nextFrameUs_ = begin + p.gapUs;
     } else {
-      nextFrameUs_ = start + length + p.gapUs;
+      nextFrameUs_ = begin + length + p.gapUs;
     }
   }
 
   void applyOutput() {
+    while (!rmtTransmitCompleted(pin_)) delayMicroseconds(50);
     rmtSetCarrier(pin_, modulated_, !inverted_, protocol_.carrierHz, 0.5f);
     rmtSetEOT(pin_, inverted_ ? HIGH : LOW);
     // Drive the idle level right away, before the first command.
@@ -99,4 +141,7 @@ class IrSender {
   bool modulated_ = false;
   bool inverted_ = false;
   uint32_t nextFrameUs_ = 0;
+  uint32_t lastBegin_ = 0;
+  rmt_data_t frame_[34];  // stays valid while the RMT sends it
+  size_t n_ = 0;
 };

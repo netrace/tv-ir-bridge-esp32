@@ -171,14 +171,14 @@ Give the TV a fixed IP address, with a DHCP reservation on your router.
 
 | Device | Settings |
 | --- | --- |
-| <img src="docs/web-device.png" width="360" alt="Device section during a lircd import: each function mapped to a key of the remote"> | <img src="docs/web-settings.png" width="360" alt="Settings section: TV, Apple Home name, Home Assistant, volume event limit and off guard"> |
+| <img src="docs/web-device.png" width="360" alt="Device section during a lircd import: each function mapped to a key of the remote"> | <img src="docs/web-settings.png" width="360" alt="Settings section: TV, Apple Home name, Home Assistant, TV volume and off guard"> |
 
 The interface, at `http://tv-ir-bridge.local`, lets you:
 
 * see the live status and the event log;
 * test every IR command;
 * choose the amplifier: profile, `lircd.conf` import, codes, protocol, output type;
-* find the TV on the network, and set up the Apple Home name, Home Assistant, the volume event limit and the off guard;
+* find the TV on the network, and set up the Apple Home name, Home Assistant, the volume release time and the off guard;
 * pair the TV again, unpair from Apple Home, change WiFi, restart, factory reset;
 * update the firmware.
 
@@ -220,10 +220,18 @@ In the **Device** section of the web interface:
 
 * **Cambridge Audio 540R profile**, complete;
 * **protocol profiles** for NEC, NECx (Samsung) and Sony SIRC 12, 15 and 20 bits, with standard timings and codes to fill in;
-* **`lircd.conf` import**: paste your remote's file, for example from the [LIRC remotes database](https://lirc-remotes.sourceforge.net/remotes-table.html). The page reads timings and codes and recognizes the most common keys by itself. It handles `pre_data`, `post_data`, `REVERSE`, `CONST_LENGTH` and `min_repeat`;
+* **`lircd.conf` import**: paste your remote's file, for example from the [LIRC remotes database](https://lirc-remotes.sourceforge.net/remotes-table.html). The page reads timings and codes and recognizes the most common keys by itself. It handles `pre_data`, `post_data`, `REVERSE`, `CONST_LENGTH`, `min_repeat` and the `repeat` frame;
 * **codes by hand**, in hexadecimal as in lircd files.
 
 Many devices have a single key for power, or for mute. In that case use the **toggle** code: the bridge sends it only when the state really has to change.
+
+## Holding the TV volume key
+
+The TV reports a held volume key as a stream of separate events. Sending one full command per event makes the amplifier step, stop and step again, and commands pile up.
+
+If the device has a **repeat frame** (the short frame its own remote sends while a key is held), the bridge turns a burst of TV events into one held key: a full command, then repeat frames every 108 ms, until the TV events stop for 300 ms (configurable). The Cambridge Audio 540R profile includes it. Devices without a repeat frame get one command per event, never more than three behind, and a change of direction drops the steps still waiting.
+
+After each hold the event log shows how many events the TV sent and over how long: useful to tune the release time.
 
 ## Off guard
 

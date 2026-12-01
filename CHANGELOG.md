@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 * Own WiFi setup page instead of HomeSpan's: network list with signal strength, show password, and a connection test before saving. No more HomeKit setup code field, and nothing loaded from the Internet.
 * Apple Home accessory details: manufacturer, model (the web interface address), serial number and firmware version.
 * Find TV on the network: the web interface lists the LG webOS TVs found with SSDP and mDNS (AirPlay), and fills in the IP address with a tap.
+* Held volume key: a burst of TV volume events becomes one held key, with the repeat frame of the original remote, instead of a series of separate commands. The repeat frame is part of the device protocol (Cambridge Audio 540R included, NEC profile, `lircd.conf` import).
+
+### Changed
+
+* Volume commands no longer block the main loop: IR frames go out in the background.
+
+### Removed
+
+* The TV volume event limit, replaced by the held key handling and a "release after" time. Saved devices from 0.9.0 keep working: the Cambridge timing gets the repeat frame, other devices start without one.
 
 ### Fixed
 

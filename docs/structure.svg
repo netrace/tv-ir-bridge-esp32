@@ -34,7 +34,7 @@
   <rect x="230" y="150" width="300" height="74" rx="12" fill="#fff4e8" stroke="#d9822b" stroke-width="2.5"/>
   <text x="380" y="178" text-anchor="middle" font-size="15" font-weight="bold" fill="#7a3d00">amp.cpp</text>
   <text x="380" y="198" text-anchor="middle" font-size="12" fill="#7a3d00">every amplifier action: IR, state, HomeKit,</text>
-  <text x="380" y="214" text-anchor="middle" font-size="12" fill="#7a3d00">volume event limit, off guard</text>
+  <text x="380" y="214" text-anchor="middle" font-size="12" fill="#7a3d00">held volume key, off guard</text>
 
   <!-- Outputs -->
   <g font-size="12" text-anchor="middle">

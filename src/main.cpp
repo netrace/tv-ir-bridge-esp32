@@ -248,6 +248,7 @@ void loop() {
     return;  // nothing else runs until WiFi is configured (the portal restarts the board)
   }
   tvLoop();
+  ampVolumeLoop();  // right after the TV events, for the lowest delay
   tvDiscoveryLoop();
   webLoop();
   mqttLoop();

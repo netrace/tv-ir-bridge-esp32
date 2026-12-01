@@ -31,7 +31,7 @@ Every build produces, in `.pio/build/<environment>/`:
 | File | Content |
 | --- | --- |
 | `src/main.cpp` | startup, HomeKit accessory (HomeSpan), TV events, BOOT button |
-| `src/amp.cpp` | every amplifier action goes through here: IR, state, HomeKit, volume event limit, off guard |
+| `src/amp.cpp` | every amplifier action goes through here: IR, state, HomeKit, held volume key, off guard |
 | `src/ir_sender.h`, `src/ir_protocol.h` | IR sender on the RMT peripheral and protocol description |
 | `src/tv_source.h`, `src/tv_source.cpp` | common TV interface and registry of TV types |
 | `src/tv_lg_webos.cpp` | LG webOS integration |
@@ -87,7 +87,11 @@ Requirements for an integration:
 
 For the Cambridge 540R: NECx, 4512/4512 µs header, bit 1 = 564/1692 µs, bit 0 = 564/564 µs, 564 µs trailing pulse, 108 ms frame, 38.4 kHz carrier at 50% when the output is modulated.
 
-The `lircd.conf` import runs in the browser (`web/index.html`, functions `parseLircd` and `convert`). It joins `pre_data`, code and `post_data` into a single code of up to 32 bits; with `REVERSE` it reverses each part separately, like lircd; `min_repeat` becomes the number of frames per command.
+The repeat frame follows lircd's `send_repeat`: the header (only with `REPEAT_HEADER`), the repeat pulse and space, the trailing pulse. NEC: 9000/2250 µs, then 560 µs. Cambridge 540R (NECx2 in IrScrutinizer): header, 564/564 µs, 564 µs.
+
+Frames go out in the background (`rmtWriteAsync`) and each one books the next frame slot. Volume commands are queued by `ampVolume()` and sent by `ampVolumeLoop()` when the slot is free, so the main loop never waits for them. A held TV key becomes: the full command on the first event; from the second event on, a repeat frame per slot until no event has arrived for the release time. If the output stayed idle for more than a fifth of a frame period (slow TV events), the next frame is a full command again, because a receiver releases the key when the repeats stop and then ignores them.
+
+The `lircd.conf` import runs in the browser (`web/index.html`, functions `parseLircd` and `convert`). It joins `pre_data`, code and `post_data` into a single code of up to 32 bits; with `REVERSE` it reverses each part separately, like lircd; `min_repeat` becomes the number of frames per command; `repeat` and the `REPEAT_HEADER` flag become the repeat frame.
 
 ## MQTT topics
 

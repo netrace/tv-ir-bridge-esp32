@@ -11,10 +11,6 @@ static IrSender ir(IR_PIN);
 
 static const char *const SOURCE_NAMES[] = {"TV", "HomeKit", "web", "button", "Home Assistant", "off guard"};
 
-static uint32_t floodWindowStart = 0;
-static uint16_t floodCount = 0;
-static uint32_t floodUntil = 0;
-
 static bool send(IrCommand cmd, AmpSource src) {
   if (!settings.hasIr(cmd)) return false;
   ir.send(settings.ir[cmd]);
@@ -104,24 +100,110 @@ void ampMute(bool muted, AmpSource src) {
   if (src != FROM_HOMEKIT) homekitReflectMute(muted);
 }
 
-static bool floodAllowed() {
-  uint32_t now = millis();
-  if ((int32_t)(now - floodUntil) < 0) return false;
-  if (now - floodWindowStart >= settings.floodWindowMs) {
-    floodWindowStart = now;
-    floodCount = 0;
+// ---------------------------------------------------------------------------
+// Volume.
+//
+// The TV reports a held volume key as a stream of separate events. Sending
+// one full command per event makes the amplifier step, stop, step: with a
+// motorized volume knob it stutters, and commands pile up behind each other.
+//
+// With a repeat frame (as the original remote sends while a key is held) a
+// burst of TV events becomes one long press: the first event sends the full
+// command; from the second event on, repeat frames follow at the frame rate
+// until no event has arrived for settings.volumeReleaseMs.
+//
+// Without a repeat frame, events become full commands, sent one per frame
+// period from loop() and never more than MAX_PENDING behind; a change of
+// direction drops the steps still waiting.
+//
+// Nothing here waits: ampVolumeLoop() sends a frame when the slot is free.
+
+static const uint8_t MAX_PENDING = 3;
+
+static struct {
+  int8_t dir = 0;            // +1 up, -1 down, 0 idle
+  uint8_t pending = 0;       // full commands waiting
+  uint8_t framesLeft = 0;    // frames still to send for the current command
+  bool burst = false;        // TV events arriving
+  uint32_t firstEvent = 0, lastEvent = 0;
+  uint16_t events = 0, commands = 0, repeats = 0, dropped = 0;
+} vol;
+
+static IrCommand volCommand() { return vol.dir > 0 ? IR_VOL_UP : IR_VOL_DOWN; }
+
+static void endBurst() {
+  if (vol.burst && vol.events > 1) {
+    logEvent("TV volume %s held: %u events in %lu ms, %u commands, %u repeats%s", vol.dir > 0 ? "up" : "down",
+             vol.events, (unsigned long)(vol.lastEvent - vol.firstEvent), vol.commands, vol.repeats,
+             vol.dropped ? ", some steps dropped" : "");
   }
-  if (++floodCount > settings.floodMaxEvents) {
-    floodUntil = now + settings.floodCooldownMs;
-    logEvent("TV volume ignored for %u ms (too many events)", settings.floodCooldownMs);
-    return false;
-  }
-  return true;
+  vol.burst = false;
 }
 
 void ampVolume(bool up, AmpSource src) {
-  if (src == FROM_TV && !floodAllowed()) return;
-  if (!send(up ? IR_VOL_UP : IR_VOL_DOWN, src)) {
-    logEvent("No IR code for %s", up ? "VOL_UP" : "VOL_DOWN");
+  IrCommand cmd = up ? IR_VOL_UP : IR_VOL_DOWN;
+  if (!settings.hasIr(cmd)) {
+    logEvent("No IR code for %s", IR_COMMAND_NAMES[cmd]);
+    return;
+  }
+  int8_t dir = up ? 1 : -1;
+  if (dir != vol.dir) {
+    endBurst();
+    vol.pending = 0;
+    vol.dir = dir;
+  }
+  uint32_t now = millis();
+
+  if (src != FROM_TV) {
+    if (vol.pending < MAX_PENDING) {
+      vol.pending++;
+      logEvent("IR %s from %s", IR_COMMAND_NAMES[cmd], SOURCE_NAMES[src]);
+    } else {
+      logEvent("IR %s from %s dropped: too many waiting", IR_COMMAND_NAMES[cmd], SOURCE_NAMES[src]);
+    }
+    return;
+  }
+
+  if (!vol.burst) {
+    vol.burst = true;
+    vol.firstEvent = now;
+    vol.events = vol.commands = vol.repeats = vol.dropped = 0;
+    vol.pending = 1;
+    logEvent("IR %s from TV", IR_COMMAND_NAMES[cmd]);
+  } else if (!ir.hasRepeat()) {
+    if (vol.pending < MAX_PENDING) vol.pending++;
+    else vol.dropped++;
+  }
+  vol.events++;
+  vol.lastEvent = now;
+}
+
+void ampVolumeLoop() {
+  if (!vol.dir) return;
+  uint32_t now = millis();
+  if (vol.burst && now - vol.lastEvent >= settings.volumeReleaseMs) endBurst();
+  if (!ir.canSend()) return;
+
+  if (vol.framesLeft) {  // rest of a multi-frame command
+    ir.sendFrame(settings.ir[volCommand()]);
+    vol.framesLeft--;
+  } else if (vol.pending) {
+    vol.pending--;
+    ir.sendFrame(settings.ir[volCommand()]);
+    vol.framesLeft = ir.framesPerCommand() - 1;
+    vol.commands++;
+  } else if (vol.burst && vol.events > 1 && ir.hasRepeat()) {
+    // A receiver releases the key soon after the repeats stop, and then
+    // ignores repeats: after a pause (slow TV events) send a command again.
+    // A command too many is one extra step; a lost hold is worse.
+    if (ir.idleUs() > ir.periodUs() / 5) {
+      ir.sendFrame(settings.ir[volCommand()]);
+      vol.commands++;
+    } else {
+      ir.sendRepeat();
+      vol.repeats++;
+    }
+  } else {
+    if (!vol.burst) vol.dir = 0;
   }
 }

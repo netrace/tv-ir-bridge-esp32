@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include <Preferences.h>
+#include <stddef.h>
 #include <esp_random.h>
 
 Settings settings;
@@ -16,6 +17,25 @@ static const uint32_t CAMBRIDGE_IR[IR_COMMAND_COUNT] = {
 static const uint16_t CAMBRIDGE_PRESENT = 0x7F;  // everything but MUTE_TOGGLE
 
 static Preferences prefs;
+
+// The protocol is stored as a blob. Version 0.9 stored it without the
+// repeat frame fields: load what is there and decide the repeat frame.
+static const size_t PROTOCOL_V1_SIZE = offsetof(IrProtocol, repeatMark);
+
+static void loadProtocol(size_t len) {
+  IrProtocol &p = settings.irProtocol;
+  if (len == sizeof(IrProtocol)) {
+    prefs.getBytes("ir_proto", &p, sizeof(IrProtocol));
+  } else if (len == PROTOCOL_V1_SIZE) {
+    p = IrProtocol();
+    prefs.getBytes("ir_proto", &p, PROTOCOL_V1_SIZE);
+    // Keep the Cambridge repeat frame only for the Cambridge timing.
+    IrProtocol cambridge = cambridge540rProtocol();
+    if (p.headerMark != cambridge.headerMark || p.oneSpace != cambridge.oneSpace ||
+        p.bits != cambridge.bits || p.carrierHz != cambridge.carrierHz)
+      p.repeatMark = 0;
+  }
+}
 
 void Settings::resetDevice() {
   deviceName = "Cambridge Audio 540R";
@@ -35,9 +55,7 @@ void Settings::load() {
   webPassword = prefs.getString("web_pwd", "");
 
   deviceName = prefs.getString("dev_name", deviceName);
-  if (prefs.getBytesLength("ir_proto") == sizeof(IrProtocol)) {
-    prefs.getBytes("ir_proto", &irProtocol, sizeof(IrProtocol));
-  }
+  loadProtocol(prefs.getBytesLength("ir_proto"));
   for (int i = 0; i < IR_COMMAND_COUNT; i++) ir[i] = prefs.getULong(IR_COMMAND_KEYS[i], ir[i]);
   irPresent = prefs.getUShort("ir_present", irPresent);
   irModulated = prefs.getBool("ir_mod", false);
@@ -50,9 +68,7 @@ void Settings::load() {
   mqttPassword = prefs.getString("mq_pwd", "");
   mqttPrefix = prefs.getString("mq_prefix", "homeassistant");
 
-  floodMaxEvents = prefs.getUShort("fl_max", 15);
-  floodWindowMs = prefs.getUShort("fl_win", 1000);
-  floodCooldownMs = prefs.getUShort("fl_cool", 2000);
+  volumeReleaseMs = prefs.getUShort("vol_rel", 300);
   guardEnabled = prefs.getBool("gd_on", true);
   guardMinutes = prefs.getUShort("gd_min", 10);
   guardRespectManual = prefs.getBool("gd_man", true);
@@ -87,9 +103,9 @@ void Settings::save() {
   prefs.putString("mq_pwd", mqttPassword);
   prefs.putString("mq_prefix", mqttPrefix);
 
-  prefs.putUShort("fl_max", floodMaxEvents);
-  prefs.putUShort("fl_win", floodWindowMs);
-  prefs.putUShort("fl_cool", floodCooldownMs);
+  prefs.putUShort("vol_rel", volumeReleaseMs);
+  for (const char *old : {"fl_max", "fl_win", "fl_cool"})  // volume event limit of version 0.9
+    if (prefs.isKey(old)) prefs.remove(old);
   prefs.putBool("gd_on", guardEnabled);
   prefs.putUShort("gd_min", guardMinutes);
   prefs.putBool("gd_man", guardRespectManual);
