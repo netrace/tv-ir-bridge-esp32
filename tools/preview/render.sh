@@ -10,16 +10,16 @@ GFX="$LIBS/Adafruit GFX Library/src"
 mkdir -p out build
 g++ -std=c++17 -O1 -w -DARDUINO=100 -Ishim -I"$GFX" -I"$LIBS/HomeSpan/src" -I$ROOT/src \
   preview.cpp $ROOT/src/screens.cpp "$GFX/Adafruit_GFX.cpp" -o build/preview
-./build/preview payload > build/payload.txt
+./build/preview payloads > build/payloads.txt
 python3 - <<'PY'
 import qrcode
-p = open('build/payload.txt').read().strip()
-q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0)
-q.add_data(p); q.make(fit=True)
-open('build/qr.txt', 'w').write('\n'.join(''.join('1' if v else '0' for v in row) for row in q.get_matrix()))
+for i, p in enumerate(l.rstrip('\n') for l in open('build/payloads.txt')):
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0)
+    q.add_data(p); q.make(fit=True)
+    open('build/qr_%d.txt' % i, 'w').write('\n'.join(''.join('1' if v else '0' for v in row) for row in q.get_matrix()))
 PY
 rm -f out/*.pbm
-./build/preview build/qr.txt out
+./build/preview build out
 python3 - <<'PY'
 import glob, os
 from PIL import Image, ImageDraw, ImageFont

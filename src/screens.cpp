@@ -39,16 +39,35 @@ static void drawBoot() {
   textCentered("Starting...", 126, &FreeSans9pt7b);
 }
 
+// Appends text to out; with escape, prefixes \ ; , : " with a backslash as
+// the WIFI: QR code format requires.
+static void appendText(char *out, size_t size, const char *text, bool escape) {
+  size_t n = strlen(out);
+  for (const char *c = text; *c && n + 2 < size; c++) {
+    if (escape && strchr("\\;,:\"", *c)) out[n++] = '\\';
+    out[n++] = *c;
+  }
+  out[n] = 0;
+}
+
 static void drawAp(const DisplaySetupInfo &info) {
-  textCentered("WiFi setup", 24, &FreeSansBold12pt7b);
-  gfx->drawFastHLine(0, 34, width(), BLACK);
-  textAt("Join the network", 6, 58, &FreeSans9pt7b);
-  textCentered(info.apSsid.c_str(), 84, &FreeSansBold12pt7b);
-  textAt("Password", 6, 110, &FreeSans9pt7b);
-  textCentered(info.apPassword.c_str(), 136, &FreeSansBold12pt7b);
-  gfx->drawFastHLine(0, 150, width(), BLACK);
-  textCentered("Setup page:", 172, &FreeSans9pt7b);
-  textCentered("192.168.4.1", 193, &FreeSans9pt7b);
+  // Standard WiFi QR code: phone cameras (iOS and Android) offer to join directly.
+  char wifi[160] = "";
+  appendText(wifi, sizeof(wifi), "WIFI:T:WPA;S:", false);
+  appendText(wifi, sizeof(wifi), info.apSsid.c_str(), true);
+  appendText(wifi, sizeof(wifi), ";P:", false);
+  appendText(wifi, sizeof(wifi), info.apPassword.c_str(), true);
+  appendText(wifi, sizeof(wifi), ";;", false);
+
+  // The setup page opens by itself once the phone joins (captive portal),
+  // so the screen only needs the QR code and the credentials as a fallback.
+  textCentered("Scan to join WiFi", 15, &FreeSans9pt7b);
+  drawQrCode(*gfx, wifi, 30, 116);
+
+  String network = String("Network: ") + info.apSsid;
+  String password = String("Password: ") + info.apPassword;
+  textCentered(network.c_str(), 172, &FreeSans9pt7b);
+  textCentered(password.c_str(), 192, &FreeSans9pt7b);
 }
 
 static void drawWifi() {

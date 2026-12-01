@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+* WiFi setup screen with a QR code: scanning it with the phone camera joins the setup network directly.
+
 ## [0.9.0] - 2026-11-30
 
 First public release. It builds and every part has been checked on a computer, but it has not been tried on a real board yet.

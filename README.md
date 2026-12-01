@@ -11,7 +11,7 @@ TV IR Bridge is firmware for the **Waveshare ESP32-S3-ePaper-1.54** board that k
 It was built for a Cambridge Audio 540R connected to an LG TV, but the amplifier is configured from the browser (ready made profiles or import from a `lircd.conf` file) and the TV is a pluggable integration.
 
 <p align="center">
-  <img src="docs/display.png" width="760" alt="The e-Paper display screens: WiFi setup, Apple Home pairing with QR code, TV volume, muted, amplifier off">
+  <img src="docs/display.png" width="760" alt="The e-Paper display screens: WiFi setup with QR code, Apple Home pairing with QR code, TV volume, muted, amplifier off">
 </p>
 
 > **Project status: version 0.9, first public release.** The firmware builds and every part has been checked on a computer (see the "Checked" column below), but it has not been tried on a real board yet. If you try it, please share how it went in the [issues](https://github.com/netrace/tv-ir-bridge-esp32/issues).
@@ -145,7 +145,7 @@ From the web interface, Maintenance section, upload the `firmware.bin` file of t
 
 ## First start
 
-1. **WiFi.** The display shows the `TV-IR-Bridge` network and a random password. Join it from your phone: the setup page opens (otherwise go to `192.168.4.1`). Pick your network and enter its password. The "setup code" field on that page is ignored: the code shown on the display is the one that counts.
+1. **WiFi.** The display shows a QR code: scan it with the phone camera to join the `TV-IR-Bridge` setup network (the network name and its random password are also written below the code). The setup page opens by itself (otherwise go to `192.168.4.1`). Pick your network and enter its password. The "setup code" field on that page is ignored: the code shown on the display is the one that counts.
 2. **Apple Home.** After the restart the display shows a QR code. In the Home app choose "Add Accessory" and scan it. Home will warn that the accessory is not certified: that is expected.
 3. **Password.** Open `http://tv-ir-bridge.local`, or the address shown on the display, and set a password. Until you do, no setting can be changed.
 4. **TV.** Enter the TV IP address and save. Turn the TV on and accept the authorization request on its screen.

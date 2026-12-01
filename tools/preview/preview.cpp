@@ -1,25 +1,40 @@
 // Renders the e-Paper screens to PBM images, using the firmware's own
 // layout code (src/screens.cpp) on top of Adafruit GFX. See render.sh.
+//
+//   preview payloads           print the QR code payloads, one per line
+//   preview <qrdir> <outdir>   render the screens; <qrdir>/qr_<n>.txt holds the
+//                              module matrix of payload n (rows of 0 and 1)
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <vector>
 
 #include "HapQR.h"
 #include "screens.h"
 
-static std::vector<std::string> qrRows;
+static const char *CODE = "48273615";
+static const char *AP_SSID = "TV-IR-Bridge";
+static const char *AP_PASSWORD = "k7mq3xha";  // random on the device
 
-int drawQrCode(Adafruit_GFX &g, const char *, int y, int maxPx) {
-  int size = (int)qrRows.size();
-  if (!size) return 0;
+static std::vector<std::string> payloads;
+static std::map<std::string, std::vector<std::string>> matrices;
+
+int drawQrCode(Adafruit_GFX &g, const char *payload, int y, int maxPx) {
+  auto it = matrices.find(payload);
+  if (it == matrices.end()) {
+    fprintf(stderr, "no QR matrix for payload: %s\n", payload);
+    return 0;
+  }
+  const std::vector<std::string> &rows = it->second;
+  int size = (int)rows.size();
   int scale = maxPx / size;
   int left = (g.width() - size * scale) / 2;
   for (int r = 0; r < size; r++)
     for (int c = 0; c < size; c++)
-      if (qrRows[r][c] == '1') g.fillRect(left + c * scale, y + r * scale, scale, scale, 0);
+      if (rows[r][c] == '1') g.fillRect(left + c * scale, y + r * scale, scale, scale, 0);
   return size * scale;
 }
 
@@ -33,28 +48,34 @@ static void save(GFXcanvas1 &c, const std::string &path) {
   fclose(f);
 }
 
-static const char *CODE = "48273615";
-
 int main(int argc, char **argv) {
   HapQR qr;
-  std::string payload = qr.get(strtoul(CODE, nullptr, 10), "TVIR", 31);  // 31 = Television
-  if (argc > 1 && std::string(argv[1]) == "payload") {
-    printf("%s\n", payload.c_str());
+  std::string homekit = qr.get(strtoul(CODE, nullptr, 10), "TVIR", 31);  // 31 = Television
+  payloads.push_back(homekit);
+  // Must match drawAp() in src/screens.cpp (no characters to escape here).
+  payloads.push_back(std::string("WIFI:T:WPA;S:") + AP_SSID + ";P:" + AP_PASSWORD + ";;");
+
+  if (argc > 1 && std::string(argv[1]) == "payloads") {
+    for (auto &p : payloads) printf("%s\n", p.c_str());
     return 0;
   }
   if (argc < 3) {
-    fprintf(stderr, "usage: preview payload | preview <qr.txt> <outdir>\n");
+    fprintf(stderr, "usage: preview payloads | preview <qrdir> <outdir>\n");
     return 1;
   }
-  std::ifstream in(argv[1]);
-  for (std::string line; std::getline(in, line);) if (!line.empty()) qrRows.push_back(line);
+  for (size_t i = 0; i < payloads.size(); i++) {
+    std::ifstream in(std::string(argv[1]) + "/qr_" + std::to_string(i) + ".txt");
+    std::vector<std::string> rows;
+    for (std::string line; std::getline(in, line);) if (!line.empty()) rows.push_back(line);
+    matrices[payloads[i]] = rows;
+  }
   std::string out = argv[2];
 
   DisplaySetupInfo info;
-  info.qrPayload = payload.c_str();
+  info.qrPayload = homekit.c_str();
   info.setupCode = CODE;
-  info.apSsid = "TV-IR-Bridge";
-  info.apPassword = "k7mq3xha";  // random on the device
+  info.apSsid = AP_SSID;
+  info.apPassword = AP_PASSWORD;
 
   BridgeState base;
   base.tvConfigured = true;
