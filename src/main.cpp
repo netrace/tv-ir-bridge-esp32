@@ -76,15 +76,13 @@ struct AmpSpeaker : Service::TelevisionSpeaker {
 static void onTvConnected() {
   logEvent("TV on");
   stateSetTv(true);
-  ampTvChanged(true);
-  ampPower(true, FROM_TV);
+  ampTvChanged(true);  // amplifier on
 }
 
 static void onTvDisconnected() {
   logEvent("TV off or unreachable");
   stateSetTv(false);
-  ampTvChanged(false);
-  ampPower(false, FROM_TV);
+  ampTvChanged(false);  // amplifier off a few seconds later
 }
 
 static void onTvPrompt() { stateSetTvPrompt(true); }

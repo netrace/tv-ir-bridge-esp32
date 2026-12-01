@@ -9,6 +9,8 @@ LgWebOsSource *LgWebOsSource::instance_ = nullptr;
 
 static const char REGISTER_ID[] = "register_0";
 static const char VOLUME_ID[] = "volume_sub";
+static const char POWER_ID[] = "power_sub";
+static const uint32_t POWER_WAIT_MS = 2000;  // then assume a TV without the service
 static const uint32_t RECONNECT_MS = 5000;
 
 void LgWebOsSource::begin(const TvConfig &config, const TvEvents &events) {
@@ -30,7 +32,13 @@ void LgWebOsSource::begin(const TvConfig &config, const TvEvents &events) {
 }
 
 void LgWebOsSource::loop() {
-  if (started_) ws_.loop();
+  if (!started_) return;
+  ws_.loop();
+  if (registered_ && !powerKnown_ && millis() - registeredAt_ > POWER_WAIT_MS) {
+    powerKnown_ = true;
+    logEvent("TV: no power state, using the connection only");
+    setConnected(true);
+  }
 }
 
 void LgWebOsSource::forgetPairing() {
@@ -53,6 +61,9 @@ void LgWebOsSource::onEvent(WStype_t type, uint8_t *payload, size_t length) {
       instance_->sendRegister();
       break;
     case WStype_DISCONNECTED:
+      instance_->registered_ = false;
+      instance_->powerKnown_ = false;
+      instance_->lastPower_[0] = 0;
       instance_->setConnected(false);
       break;
     case WStype_TEXT:
@@ -69,6 +80,14 @@ void LgWebOsSource::setConnected(bool on) {
   tvMuted_ = -1;
   volume_ = -1;
   if (on && ev_.connected) ev_.connected();
+  // Volume messages are ignored while the TV is off: ask for the current
+  // mute state and level now.
+  if (on && registered_) {
+    String msg = "{\"id\":\"";
+    msg += VOLUME_ID;
+    msg += "\",\"type\":\"request\",\"uri\":\"ssap://audio/getVolume\"}";
+    ws_.sendTXT(msg);
+  }
   if (!on && ev_.disconnected) ev_.disconnected();
 }
 
@@ -96,6 +115,42 @@ void LgWebOsSource::subscribeVolume() {
   ws_.sendTXT(msg);
 }
 
+void LgWebOsSource::subscribePower() {
+  String msg = "{\"id\":\"";
+  msg += POWER_ID;
+  msg += "\",\"type\":\"subscribe\",\"uri\":\"ssap://com.webos.service.tvpower/power/getPowerState\"}";
+  ws_.sendTXT(msg);
+}
+
+// state: "Active", "Screen Off" (sound on), "Screen Saver", "Active Standby",
+// "Suspend", "Power Off". processing, while it changes: "Request Power Off",
+// "Request Suspend", "Prepare Suspend", "Request Active Standby", ...
+void LgWebOsSource::handlePower(const char *type, JsonObject payload) {
+  if (strcmp(type, "error") == 0 || !(payload["returnValue"] | true)) {
+    if (!powerKnown_) {
+      powerKnown_ = true;
+      logEvent("TV: no power state, using the connection only");
+      setConnected(true);
+    }
+    return;
+  }
+  const char *state = payload["state"] | "";
+  const char *processing = payload["processing"] | "";
+  if (!*state && !*processing) return;
+  bool off = strcmp(state, "Active Standby") == 0 || strcmp(state, "Suspend") == 0 ||
+             strcmp(state, "Power Off") == 0 || strstr(processing, "Power Off") ||
+             strstr(processing, "Suspend") || strstr(processing, "Active Standby");
+  // Log every new state: it shows what each TV model reports.
+  char seen[64];
+  snprintf(seen, sizeof(seen), "%.24s%s%.32s", state, *processing ? " / " : "", processing);
+  if (strcmp(seen, lastPower_) != 0) {
+    strlcpy(lastPower_, seen, sizeof(lastPower_));
+    logEvent("TV power: %s", seen);
+  }
+  powerKnown_ = true;
+  setConnected(!off);
+}
+
 void LgWebOsSource::saveKey(const char *key) {
   if (clientKey_ == key) return;
   clientKey_ = key;
@@ -119,8 +174,11 @@ void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
     if (strcmp(type, "registered") == 0) {
       const char *key = payload["client-key"];
       if (key) saveKey(key);
-      setConnected(true);
+      registered_ = true;
+      powerKnown_ = false;
+      registeredAt_ = millis();
       subscribeVolume();
+      subscribePower();  // reports on or off, see loop() for TVs without it
     } else if (strcmp(type, "response") == 0 &&
                strcmp(payload["pairingType"] | "", "PROMPT") == 0) {
       logEvent("TV: accept the request on the TV screen");
@@ -136,7 +194,11 @@ void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
     return;
   }
 
-  if (strcmp(id, VOLUME_ID) != 0) return;
+  if (strcmp(id, POWER_ID) == 0) {
+    handlePower(type, payload);
+    return;
+  }
+  if (strcmp(id, VOLUME_ID) != 0 || !connected_) return;
 
   if (strcmp(type, "error") == 0) {
     logEvent("TV: volume subscription error (%s)", doc["error"] | "unknown");

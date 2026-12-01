@@ -51,14 +51,39 @@ static bool manualHold = false;   // amplifier switched on by hand while the TV 
 static uint32_t guardLast = 0;    // last AMP_OFF (or TV change) time
 static bool guardLogged = false;
 
+// The amplifier follows the TV, but switches off only TV_OFF_DELAY_MS after
+// it: if the TV comes back on meanwhile (turned on again, a short network
+// drop) nothing is sent at all, instead of AMP_OFF then AMP_ON.
+static const uint32_t TV_OFF_DELAY_MS = 5000;
+static bool offPending = false;
+static uint32_t offSince = 0;
+
 void ampTvChanged(bool on) {
   tvOn = on;
   manualHold = false;
   guardLast = millis();
   guardLogged = false;
+
+  if (!on) {
+    offPending = true;
+    offSince = millis();
+    return;
+  }
+  if (offPending) {
+    offPending = false;
+    if (stateGet().ampOn) {
+      logEvent("TV back on within %u s: amplifier left on", (unsigned)(TV_OFF_DELAY_MS / 1000));
+      return;
+    }
+  }
+  ampPower(true, FROM_TV);
 }
 
 void ampGuardLoop() {
+  if (offPending && millis() - offSince >= TV_OFF_DELAY_MS) {
+    offPending = false;
+    ampPower(false, FROM_TV);
+  }
   if (!settings.guardEnabled || tvOn || !tvConfigured()) return;
   // Without the network the TV state is unknown: never switch off blindly.
   if (WiFi.status() != WL_CONNECTED) {

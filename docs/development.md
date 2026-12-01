@@ -34,7 +34,7 @@ Every build produces, in `.pio/build/<environment>/`:
 | `src/amp.cpp` | every amplifier action goes through here: IR, state, HomeKit, held volume key, off guard |
 | `src/ir_sender.h`, `src/ir_protocol.h` | IR sender on the RMT peripheral and protocol description |
 | `src/tv_source.h`, `src/tv_source.cpp` | common TV interface and registry of TV types |
-| `src/tv_lg_webos.cpp` | LG webOS integration |
+| `src/tv_lg_webos.cpp` | LG webOS integration: volume and power state subscriptions |
 | `src/tv_discovery.cpp` | finds TVs on the network (SSDP and mDNS), as declared by each TV type |
 | `src/lg_manifest.h` | webOS pairing manifest, from the lgtv2 project (MIT) |
 | `src/display.cpp` | e-Paper driver and refresh task |

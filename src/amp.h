@@ -15,7 +15,7 @@ void ampVolume(bool up, AmpSource src);  // queued, sent by ampVolumeLoop()
 void ampVolumeLoop();            // call from loop(): sends volume frames, never waits
 void ampSendRaw(IrCommand cmd);  // test a code without touching the state
 void ampApplyIrOutput();         // apply settings.irProtocol / irModulated / irInverted
-void ampTvChanged(bool on);      // TV connected / disconnected (resets the off guard)
+void ampTvChanged(bool on);      // TV on / off: amplifier on at once, off after a short delay
 void ampGuardLoop();             // call from loop(): periodic AMP_OFF while the TV is off
 
 // Implemented in main.cpp: mirror a change into the HomeKit characteristics.
