@@ -33,4 +33,5 @@ class LgWebOsSource : public TvSource {
   bool connected_ = false;
   int8_t tvMuted_ = -1;   // -1 unknown, 0 off, 1 on
   int16_t volume_ = -1;
+  bool causeLogged_ = false;  // logged once per boot
 };

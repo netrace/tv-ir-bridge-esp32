@@ -144,7 +144,7 @@ void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
   }
 
   // Newer webOS: { volumeStatus: { muteStatus, volume, cause, ... } }
-  // Older webOS: { muted, volume, ... } without a cause, so no volume steps.
+  // Older webOS: { muted, volume, ... }, sometimes without a cause.
   JsonObject status = payload["volumeStatus"];
   JsonVariant muted = status ? status["muteStatus"] : payload["muted"];
   JsonVariant volume = status ? status["volume"] : payload["volume"];
@@ -157,16 +157,31 @@ void LgWebOsSource::handleMessage(uint8_t *data, size_t len) {
     }
   }
 
+  // Which way the level moved: +1, -1, or 0 (unchanged or first reading).
+  int moved = 0;
   if (volume.is<int>()) {
     int level = volume.as<int>();
     if (level != volume_) {
+      if (volume_ >= 0) moved = level > volume_ ? 1 : -1;
       volume_ = level;
       if (ev_.volumeLevel) ev_.volumeLevel(level);
     }
   }
+  if (!ev_.volumeStep) return;
 
-  const char *cause = status ? status["cause"] : nullptr;
-  if (!cause || !ev_.volumeStep) return;
-  if (strcmp(cause, "volumeUp") == 0) ev_.volumeStep(true);
-  if (strcmp(cause, "volumeDown") == 0) ev_.volumeStep(false);
+  // The key that changed the volume. Where it is, and whether it is there at
+  // all, depends on the webOS version: without it, follow the level.
+  const char *cause = status ? (status["cause"] | (const char *)nullptr) : nullptr;
+  if (!cause) cause = payload["cause"] | (const char *)nullptr;
+  if (cause && strcmp(cause, "volumeUp") == 0) {
+    ev_.volumeStep(true);
+  } else if (cause && strcmp(cause, "volumeDown") == 0) {
+    ev_.volumeStep(false);
+  } else if (moved) {
+    if (!causeLogged_) {
+      logEvent("TV: volume changes without a key (cause \"%.24s\"), following the level", cause ? cause : "none");
+      causeLogged_ = true;
+    }
+    ev_.volumeStep(moved > 0);
+  }
 }

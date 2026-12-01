@@ -22,6 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+* TV volume keys did nothing on webOS versions that report the volume level without the key that changed it: the bridge now follows the level. The event log says once per boot when this happens.
+
 * WiFi power saving is now disabled: it added about 100 ms of latency and lost Bonjour packets, which made Apple Home pairing time out.
 * No more pin errors in the log when the display starts.
 
