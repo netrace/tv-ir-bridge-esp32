@@ -4,12 +4,13 @@
 
 #include "board.h"
 #include "ir_sender.h"
+#include "matter_bridge.h"
 #include "state.h"
 #include "tv_source.h"
 
 static IrSender ir(IR_PIN);
 
-static const char *const SOURCE_NAMES[] = {"TV", "HomeKit", "web", "button", "Home Assistant", "off guard"};
+static const char *const SOURCE_NAMES[] = {"TV", "HomeKit", "web", "button", "Home Assistant", "off guard", "Matter"};
 
 static bool send(IrCommand cmd, AmpSource src) {
   if (!settings.hasIr(cmd)) return false;
@@ -104,6 +105,7 @@ void ampGuardLoop() {
   if (stateGet().ampOn) {
     stateSetAmp(false);
     homekitReflectPower(false);
+    matterReflectPower(false);
   }
 }
 
@@ -115,6 +117,7 @@ void ampPower(bool on, AmpSource src) {
   stateSetAmp(on);
   if (on) stateSetMuted(false);  // amplifiers power up unmuted
   if (src != FROM_HOMEKIT) homekitReflectPower(on);
+  if (src != FROM_MATTER) matterReflectPower(on);
   if (on) homekitReflectMute(false);
 }
 

@@ -9,6 +9,7 @@
 #include "board.h"
 #include "console_log.h"
 #include "display.h"
+#include "matter_bridge.h"
 #include "mqtt.h"
 #include "settings.h"
 #include "setup_portal.h"
@@ -271,6 +272,12 @@ void loop() {
     portalLoop();
     buttonLoop();
     return;  // nothing else runs until WiFi is configured (the portal restarts the board)
+  }
+  // Matter starts once WiFi is up (HomeSpan manages WiFi), as its examples do.
+  static bool matterStarted = false;
+  if (!matterStarted && WiFi.status() == WL_CONNECTED) {
+    matterStarted = true;
+    matterBegin();
   }
   tvLoop();
   ampVolumeLoop();  // right after the TV events, for the lowest delay

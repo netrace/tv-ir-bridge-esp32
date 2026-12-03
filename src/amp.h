@@ -6,7 +6,7 @@
 
 // Amplifier actions. Every change goes through here, so the IR output,
 // the display, the web interface and HomeKit stay consistent.
-enum AmpSource : uint8_t { FROM_TV, FROM_HOMEKIT, FROM_WEB, FROM_BUTTON, FROM_MQTT, FROM_GUARD };
+enum AmpSource : uint8_t { FROM_TV, FROM_HOMEKIT, FROM_WEB, FROM_BUTTON, FROM_MQTT, FROM_GUARD, FROM_MATTER };
 
 void ampBegin();
 void ampPower(bool on, AmpSource src);
