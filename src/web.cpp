@@ -1,3 +1,4 @@
+#include "console_log.h"
 #include "web.h"
 
 #include <ArduinoJson.h>
@@ -425,6 +426,13 @@ static void handleDiscoverResult() {
   sendJson(200, doc);
 }
 
+// Last few kilobytes of the serial output (HomeSpan pairing steps and more).
+static void handleConsole() {
+  if (!allowed(ACCESS_READ)) return;
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "text/plain; charset=utf-8", consoleText());
+}
+
 static void handleUpdateDone() {
   if (!allowed(ACCESS_CHANGE)) return;
   if (!Update.isFinished() || Update.hasError()) {
@@ -466,6 +474,7 @@ void webBegin() {
   server.on("/api/password", HTTP_POST, handlePassword);
   server.on("/api/tv/discover", HTTP_POST, handleDiscoverStart);
   server.on("/api/tv/discover", HTTP_GET, handleDiscoverResult);
+  server.on("/api/console", HTTP_GET, handleConsole);
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.collectHeaders(COLLECT_HEADERS, 1);

@@ -169,6 +169,10 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 </section>
 
 <section><h2>Event log</h2><div id="log"></div></section>
+<section><h2>Serial log</h2>
+<p class="note">The last lines written to the USB serial port, as with a cable: Apple Home pairing steps, connection details and errors.</p>
+<div class="row"><button onclick="showConsole()">Show</button></div>
+<pre id="console" style="display:none;white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;font-size:12px;margin-top:12px"></pre></section>
 <p class="note" id="ver"></p>
 </main><div id="msg"></div>
 <script>
@@ -291,6 +295,7 @@ async function save(e){e.preventDefault();const f=$('cfg');const b={};
  for(const k of ['tvPort','mqttPort','volumeReleaseMs','guardMinutes'])b[k]=parseInt(f[k].value);
  b.guardEnabled=f.guardEnabled.value=='1';b.guardRespectManual=f.guardRespectManual.value=='1';
  try{const j=await post('/api/settings',b);f.mqttPassword.value='';toast(j.reboot?'Saved, restarting…':'Saved')}catch(err){toast(err.message)}return false}
+async function showConsole(){try{const r=await fetch('/api/console');if(!r.ok)throw new Error(r.statusText);const c=$('console');c.textContent=await r.text()||'(empty)';c.style.display='block';c.scrollTop=c.scrollHeight}catch(e){toast(e.message)}}
 async function refresh(){try{const s=await (await fetch('/api/status')).json();
  $('amp').textContent=!s.ampOn?'Off':s.muted?'Muted':'On';
  $('vol').textContent=s.tvVolume>=0?s.tvVolume:'—';

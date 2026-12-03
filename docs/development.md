@@ -45,6 +45,7 @@ Every build produces, in `.pio/build/<environment>/`:
 | `src/mqtt.cpp`, `src/ha_discovery.cpp` | Home Assistant integration |
 | `src/settings.cpp` | settings stored in NVS |
 | `src/state.cpp` | state shared between the parts, event log |
+| `src/console_log.cpp` | copy of the USB serial output for the web page (`GET /api/console`) |
 | `src/board.h` | Waveshare board pins |
 
 Ground rules:
@@ -122,6 +123,7 @@ All responses are JSON. Requests that change something need the `X-Bridge: 1` he
 | `POST /api/ir` | `{"cmd":"vol_up"}`: send a command |
 | `POST /api/action` | `{"action":"reboot"}` and similar |
 | `POST /api/password` | set the password; before one is set, this is the only allowed change |
+| `GET /api/console` | last 8 KB of the serial output, plain text |
 | `POST /update` | firmware upload (multipart) |
 
 ## Checking tools

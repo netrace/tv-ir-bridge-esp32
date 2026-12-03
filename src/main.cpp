@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_random.h>
 
+#include "console_log.h"
 #include "amp.h"
 #include "board.h"
 #include "display.h"
@@ -174,6 +175,7 @@ static void networkWatch() {
 // ---------------------------------------------------------------------------
 
 void setup() {
+  consoleBegin();  // before anything prints: keeps the serial output for the web page
   pinMode(VBAT_PWR_PIN, OUTPUT);
   digitalWrite(VBAT_PWR_PIN, HIGH);   // stay on when running from battery
   pinMode(AUDIO_PWR_PIN, OUTPUT);
@@ -206,6 +208,7 @@ void setup() {
   homeSpan.setPortNum(HOMEKIT_PORT);
   homeSpan.setHostNameSuffix("");
   homeSpan.setSketchVersion(FW_VERSION);
+  homeSpan.setLogLevel(1);  // pairing steps, visible in the web page "Serial log"
   homeSpan.setStatusCallback(onHomeSpanStatus);
   homeSpan.setPairCallback(onPaired);
   homeSpan.setConnectionCallback(onNetworkUp);
