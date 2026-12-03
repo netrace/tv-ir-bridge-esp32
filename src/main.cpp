@@ -3,6 +3,7 @@
 #include <HomeSpan.h>
 #include <WiFi.h>
 #include <esp_random.h>
+#include <mdns.h>
 
 #include "amp.h"
 #include "board.h"
@@ -118,6 +119,13 @@ static void onNetworkUp(int count) {
   String host = DEVICE_HOSTNAME ".local";
   stateSetNetwork(true, ip.c_str(), host.c_str());
   logEvent("WiFi connected, IP %s, RSSI %d dBm", ip.c_str(), WiFi.RSSI());
+
+  // HomeSpan starts mDNS inside the "got IP" event, so mDNS can miss that
+  // event: then it answers direct (unicast) questions but never joins the
+  // multicast group, and Apple Home cannot find the accessory. Enable the
+  // interface and announce the services explicitly (harmless when already on).
+  esp_err_t err = mdns_netif_action(WiFi.STA.netif(), (mdns_event_actions_t)(MDNS_EVENT_ENABLE_IP4 | MDNS_EVENT_ANNOUNCE_IP4));
+  if (err != ESP_OK) logEvent("mDNS: enable failed (%s)", esp_err_to_name(err));
   if (count != 1) return;  // services below survive reconnections
 
   webBegin();
