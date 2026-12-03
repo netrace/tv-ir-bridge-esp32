@@ -211,6 +211,12 @@ void setup() {
   homeSpan.setStatusCallback(onHomeSpanStatus);
   homeSpan.setPairCallback(onPaired);
   homeSpan.setConnectionCallback(onNetworkUp);
+  // With several access points on the same network (mesh, repeaters) the
+  // default fast scan joins the first one found, even with a poor signal;
+  // scan every channel and join the strongest. A weak link loses the Bonjour
+  // packets Apple Home needs to find the bridge.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   homeSpan.begin(Category::Television, settings.homekitName.c_str(), DEVICE_HOSTNAME, "TV IR Bridge");
 
   // Accessory details shown in the Home app (accessory settings). HomeKit has
