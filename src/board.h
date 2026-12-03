@@ -1,7 +1,7 @@
 #pragma once
 
 // Waveshare ESP32-S3-ePaper-1.54 pin map, from the Waveshare examples
-// (02_Example) and schematic. Same on V1 and V2.
+// (02_Example) and schematic.
 
 // e-Paper (SSD1681, 200x200), SPI
 #define EPD_SCK_PIN 12

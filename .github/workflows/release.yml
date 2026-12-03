@@ -60,8 +60,6 @@ jobs:
         include:
           - env: waveshare_epaper_v2
             board: v2
-          - env: waveshare_epaper_v1
-            board: v1
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -114,7 +112,7 @@ jobs:
 
           ## Files
 
-          Files for each board (v2 = 8 MB flash, v1 = 4 MB):
+          Files for the Waveshare ESP32-S3-ePaper-1.54 V2 (8 MB flash):
 
           * `tv-ir-bridge-<board>-factory.bin`: first installation, from the browser with [ESP Tool](https://espressif.github.io/esptool-js/) at address `0x0`
           * `tv-ir-bridge-<board>-firmware.bin`: update from the web interface

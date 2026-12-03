@@ -6,7 +6,7 @@ Thanks for your interest! Reports, ideas and code are welcome.
 
 Open an [issue](../../issues/new/choose) and pick the matching template. For a malfunction, include:
 
-* firmware version (at the bottom of the web interface) and board (V1 or V2);
+* firmware version (at the bottom of the web interface);
 * TV and amplifier models, and how the amplifier is wired (Control Bus, IR Emitter In, LED);
 * what you expected and what happens;
 * the event log from the web interface, or the output of `pio device monitor`.
@@ -22,7 +22,7 @@ Remove passwords, addresses and setup codes before pasting logs or configuration
 3. Check that both boards build:
 
    ```bash
-   pio run -e waveshare_epaper_v2 -e waveshare_epaper_v1
+   pio run
    ```
 
 4. If you touch screens, the web page or the Home Assistant integration, run the checking tools and update the images in `docs/`. See [docs/development.md](docs/development.md#checking-tools).
@@ -33,7 +33,6 @@ Remove passwords, addresses and setup codes before pasting logs or configuration
 
 * C++ in the style of the existing code: 2 spaces, `camelCase` names.
 * Code, comments, user interface and documentation in English.
-* The V1 has little free space: consider making large features optional at build time.
 * Every amplifier action goes through `src/amp.cpp`; every piece of data received from outside (TV, MQTT, web) must be validated.
 
 ## New integrations

@@ -10,14 +10,13 @@ You need [PlatformIO](https://platformio.org/).
 pio run
 ```
 
-This builds the default environment, `waveshare_epaper_v2`. Available environments:
+This builds the only environment, `waveshare_epaper_v2`:
 
 | Environment | Board | Partitions |
 | --- | --- | --- |
 | `waveshare_epaper_v2` | V2: ESP32-S3-PICO-1-N8R8, 8 MB flash, 8 MB PSRAM | `default_8MB.csv`, two 3.2 MB OTA slots |
-| `waveshare_epaper_v1` | V1: ESP32-S3FH4R2, 4 MB flash, 2 MB PSRAM | `partitions_4mb_ota.csv`, two 1.9 MB OTA slots |
 
-The platform is pinned to pioarduino `55.03.39` (Arduino ESP32 core 3.3), because HomeSpan does not build on core 4 yet. On the V1 the firmware takes about 94% of the slot: large additions should target the V2 first.
+The platform is pinned to pioarduino `55.03.39` (Arduino ESP32 core 3.3), because HomeSpan does not build on core 4 yet.
 
 Every build produces, in `.pio/build/<environment>/`:
 

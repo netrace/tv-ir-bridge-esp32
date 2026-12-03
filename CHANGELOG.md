@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Removed
 
+* Support for the Waveshare ESP32-S3-ePaper-1.54 V1 (4 MB flash): HomeKit and Matter together do not fit. Only the V2 (8 MB) is built and released.
 * The TV volume event limit, replaced by the held key handling and a "release after" time. Saved devices from 0.9.0 keep working.
 
 ### Fixed

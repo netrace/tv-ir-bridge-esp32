@@ -71,7 +71,7 @@ The bridge connects to the TV over WiFi and listens to its events. When the TV t
 | Absolute volume on the amplifier | the amplifier only receives up and down steps |
 | Real amplifier state | IR is one way: the bridge cannot tell if someone uses the original remote |
 | Access from the Internet, HTTPS | designed for the home network |
-| Other boards | only Waveshare ESP32-S3-ePaper-1.54 (V1 and V2) |
+| Other boards | only Waveshare ESP32-S3-ePaper-1.54 V2. The V1 (4 MB flash) is no longer supported: HomeKit and Matter do not fit |
 
 ### Ideas for the future
 
@@ -84,7 +84,7 @@ The bridge connects to the TV over WiFi and listens to its events. When the TV t
 
 | Part | Notes |
 | --- | --- |
-| [Waveshare ESP32-S3-ePaper-1.54](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), black and white | not the "G" color version, which takes 20 seconds to refresh. The **V2** (8 MB flash) is recommended |
+| [Waveshare ESP32-S3-ePaper-1.54](https://www.waveshare.com/esp32-s3-epaper-1.54.htm), black and white | not the "G" color version, which takes 20 seconds to refresh. **V2** only (8 MB flash, "V2" printed on the board) |
 | RCA cable | an old one to cut, or an RCA plug |
 | 1 kΩ resistor | protects the board pin |
 | USB C power supply | the board stays always on |
@@ -124,7 +124,7 @@ This firmware reproduces the same sequence as lircd 0.9.4c: NECx, 4512/4512 µs 
 
 ### From the browser, nothing to install
 
-1. Download `tv-ir-bridge-v2-factory.bin` (or `-v1-` for the V1) from the latest [release](https://github.com/netrace/tv-ir-bridge-esp32/releases).
+1. Download `tv-ir-bridge-v2-factory.bin` from the latest [release](https://github.com/netrace/tv-ir-bridge-esp32/releases).
 2. Connect the board to the computer with a USB C cable.
 3. Open Espressif's web flasher, [ESP Tool](https://espressif.github.io/esptool-js/), in Chrome or Edge, and press "Connect".
 4. Address `0x0`, choose the `factory.bin` file and press "Program". The first time, press "Erase Flash" first.
@@ -137,7 +137,7 @@ You need [PlatformIO](https://platformio.org/), on the command line or as a VS C
 pio run -e waveshare_epaper_v2 -t upload
 ```
 
-For the V1 use `-e waveshare_epaper_v1`. There is no configuration file to edit: everything is set up from the display and the browser.
+There is no configuration file to edit: everything is set up from the display and the browser.
 
 ### Later updates
 

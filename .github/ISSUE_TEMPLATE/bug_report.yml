@@ -21,8 +21,7 @@ body:
       label: Board
       options:
         - V2 (8 MB flash)
-        - V1 (4 MB flash)
-        - Not sure
+        - Other or not sure
     validations:
       required: true
   - type: input
