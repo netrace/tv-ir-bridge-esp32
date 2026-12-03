@@ -229,6 +229,12 @@ void setup() {
   // and with two interfaces mDNS multicast left on the wrong one, so Apple
   // Home could not find the accessory. The portal sets its own mode.
   WiFi.mode(WIFI_STA);
+  // Start mDNS now, before WiFi connects, so it follows the WiFi interface
+  // from the start. Started by HomeSpan inside the "got IP" event, it
+  // answered direct questions but never sent multicast announcements or
+  // answers, so Apple Home could not find the accessory. HomeSpan's own
+  // MDNS.begin() then finds it running and only adds its service.
+  MDNS.begin(DEVICE_HOSTNAME);
   WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   homeSpan.begin(Category::Television, settings.homekitName.c_str(), DEVICE_HOSTNAME, "TV IR Bridge");
 
