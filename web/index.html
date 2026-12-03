@@ -150,6 +150,7 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 
 <section><h2>Apple Home (HomeKit)</h2>
 <p>Setup code: <b class="mono" id="code"></b></p>
+<div id="hkqr" style="display:none"><p class="note">In the Home app, tap + then Add Accessory and scan this code.</p><img id="hkqrimg" alt="Apple Home setup QR code" width="200" height="200" style="background:#fff;padding:8px;border-radius:8px"></div>
 <div class="row">
 <button onclick="act('homekit_unpair','Unpair the device from Apple Home?')">Unpair from Apple Home</button>
 <button onclick="act('homekit_newcode','Generate a new setup code? The device will need to be paired again.')">New setup code</button>
@@ -301,6 +302,7 @@ async function refresh(){try{const s=await (await fetch('/api/status')).json();
  $('vol').textContent=s.tvVolume>=0?s.tvVolume:'—';
  $('tv').innerHTML=!s.tvConfigured?'<span class="no">Not configured</span>':s.tvConnected?'<span class="ok">On</span>':s.tvPairingPrompt?'Accept on the TV':'Off';
  $('hk').innerHTML=s.homekitPaired?'<span class="ok">Paired</span>':'<span class="no">Not paired</span>';
+ if(s.homekitPaired!=window._hkp){window._hkp=s.homekitPaired;$('hkqr').style.display=s.homekitPaired?'none':'';if(!s.homekitPaired)$('hkqrimg').src='/api/homekit/qr.svg?'+Date.now()}
  showPassword(s.passwordSet);
  $('mq').innerHTML=s.mqtt=='connected'?'<span class="ok">Connected</span>':s.mqtt=='disconnected'?'<span class="no">Not connected</span>':'Disabled';
  $('net').textContent='IP '+s.ip+' · '+s.hostname+' · RSSI '+s.rssi+' dBm · free memory '+Math.round(s.heap/1024)+' KB · up '+Math.round(s.uptime/60)+' min';

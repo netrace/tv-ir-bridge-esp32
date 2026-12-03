@@ -1,4 +1,3 @@
-#include "console_log.h"
 #include "web.h"
 
 #include <ArduinoJson.h>
@@ -6,8 +5,10 @@
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <qrcode.h>
 
 #include "amp.h"
+#include "console_log.h"
 #include "display.h"
 #include "mqtt.h"
 #include "settings.h"
@@ -426,6 +427,35 @@ static void handleDiscoverResult() {
   sendJson(200, doc);
 }
 
+// Apple Home setup QR code, as an SVG image: same payload as on the display.
+static String qrSvg;
+
+static void qrToSvg(esp_qrcode_handle_t qr) {
+  int size = esp_qrcode_get_size(qr), n = size + 8;  // 4 modules of quiet zone
+  qrSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + String(n) + " " + String(n) +
+          "\" shape-rendering=\"crispEdges\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><path fill=\"#000\" d=\"";
+  for (int y = 0; y < size; y++)
+    for (int x = 0; x < size; x++)
+      if (esp_qrcode_get_module(qr, x, y)) qrSvg += "M" + String(x + 4) + " " + String(y + 4) + "h1v1h-1z";
+  qrSvg += "\"/></svg>";
+}
+
+static void handleHomekitQr() {
+  if (!allowed(ACCESS_READ)) return;
+  HapQR hap;
+  const char *payload = hap.get(strtoul(settings.homekitCode.c_str(), nullptr, 10), HOMEKIT_SETUP_ID,
+                                (uint8_t)Category::Television);
+  qrSvg = "";
+  esp_qrcode_config_t cfg = ESP_QRCODE_CONFIG_DEFAULT();
+  cfg.display_func = qrToSvg;
+  cfg.qrcode_ecc_level = ESP_QRCODE_ECC_MED;
+  esp_qrcode_generate(&cfg, payload);
+  if (qrSvg.isEmpty()) return sendError(500, "QR code not available");
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "image/svg+xml", qrSvg);
+  qrSvg = String();  // free the memory
+}
+
 // Last few kilobytes of the serial output (HomeSpan pairing steps and more).
 static void handleConsole() {
   if (!allowed(ACCESS_READ)) return;
@@ -475,6 +505,7 @@ void webBegin() {
   server.on("/api/tv/discover", HTTP_POST, handleDiscoverStart);
   server.on("/api/tv/discover", HTTP_GET, handleDiscoverResult);
   server.on("/api/console", HTTP_GET, handleConsole);
+  server.on("/api/homekit/qr.svg", HTTP_GET, handleHomekitQr);
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.collectHeaders(COLLECT_HEADERS, 1);

@@ -123,6 +123,7 @@ All responses are JSON. Requests that change something need the `X-Bridge: 1` he
 | `POST /api/ir` | `{"cmd":"vol_up"}`: send a command |
 | `POST /api/action` | `{"action":"reboot"}` and similar |
 | `POST /api/password` | set the password; before one is set, this is the only allowed change |
+| `GET /api/homekit/qr.svg` | Apple Home setup QR code, SVG |
 | `GET /api/console` | last 8 KB of the serial output, plain text |
 | `POST /update` | firmware upload (multipart) |
 

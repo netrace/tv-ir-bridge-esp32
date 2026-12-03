@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 * Find TV on the network: the web interface lists the LG webOS TVs found with SSDP and mDNS (AirPlay), and fills in the IP address with a tap.
 * Held volume key: a burst of TV volume events becomes one held key, sent the way the original remote sends it (full command repeated every 108 ms for the Cambridge Audio 540R), instead of a series of separate commands. An optional short repeat frame is part of the device protocol (NEC profile, `lircd.conf` import).
 
+* Apple Home setup QR code in the web interface, shown until the device is paired.
 * Serial log in the web interface: the last 8 KB written to the USB serial port, including the Apple Home pairing steps, readable without a cable.
 
 ### Changed

@@ -4,9 +4,9 @@
 #include <WiFi.h>
 #include <esp_random.h>
 
-#include "console_log.h"
 #include "amp.h"
 #include "board.h"
+#include "console_log.h"
 #include "display.h"
 #include "mqtt.h"
 #include "settings.h"
@@ -19,7 +19,6 @@
 
 static const char AP_SSID[] = "TV-IR-Bridge";
 static char apPassword[9];  // random on every boot, shown on the display
-static const char QR_ID[] = "TVIR";
 static const uint16_t HOMEKIT_PORT = 1201;  // port 80 is for the web interface
 
 // HomeKit characteristics, kept to reflect changes coming from elsewhere.
@@ -197,14 +196,14 @@ void setup() {
   HapQR qr;
   DisplaySetupInfo info;
   info.setupCode = settings.homekitCode;
-  info.qrPayload = qr.get(strtoul(settings.homekitCode.c_str(), nullptr, 10), QR_ID,
+  info.qrPayload = qr.get(strtoul(settings.homekitCode.c_str(), nullptr, 10), HOMEKIT_SETUP_ID,
                           (uint8_t)Category::Television);
   info.apSsid = AP_SSID;
   info.apPassword = apPassword;
   displayBegin(info);
 
   homeSpan.setPairingCode(settings.homekitCode.c_str());
-  homeSpan.setQRID(QR_ID);
+  homeSpan.setQRID(HOMEKIT_SETUP_ID);
   homeSpan.setPortNum(HOMEKIT_PORT);
   homeSpan.setHostNameSuffix("");
   homeSpan.setSketchVersion(FW_VERSION);
