@@ -224,6 +224,11 @@ void setup() {
   // scan every channel and join the strongest. A weak link loses the Bonjour
   // packets Apple Home needs to find the bridge.
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  // Station only. The WiFi driver remembers its last mode: after the setup
+  // portal (access point + station) the access point came back on every boot,
+  // and with two interfaces mDNS multicast left on the wrong one, so Apple
+  // Home could not find the accessory. The portal sets its own mode.
+  WiFi.mode(WIFI_STA);
   WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   homeSpan.begin(Category::Television, settings.homekitName.c_str(), DEVICE_HOSTNAME, "TV IR Bridge");
 

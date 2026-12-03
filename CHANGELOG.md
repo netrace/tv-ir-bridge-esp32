@@ -25,7 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
-* Apple Home could not find the accessory to pair it: mDNS could miss the network start, answering direct questions but not the multicast searches of the Home app. The bridge now enables mDNS on WiFi and announces its services on every connection.
+* Apple Home could not find the accessory after a WiFi setup from the setup page: the setup access point stayed on after the restart, and with two network interfaces the mDNS multicast left on the wrong one. The bridge now runs in station mode only, and the setup network really closes. The bridge also enables mDNS on WiFi and announces its services on every connection.
 * With several access points on the same network (mesh, repeaters) the bridge now joins the one with the strongest signal, not the first one found. A weak link made Apple Home pairing time out.
 * The amplifier now switches off as soon as an LG TV is turned off. With Quick Start+ the TV keeps its network on in standby, so the bridge noticed only when the connection dropped, up to a minute later or never. The bridge now reads the TV power state, and logs each state it receives.
 * TV off and quickly on again no longer sends AMP_OFF then AMP_ON: the amplifier switches off 5 seconds after the TV, and nothing is sent if the TV comes back on before.

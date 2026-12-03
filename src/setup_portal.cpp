@@ -198,6 +198,10 @@ void portalLoop() {
     // Saved only now: once HomeSpan has credentials it starts its own WiFi
     // handling and services, which must not run next to the portal.
     homeSpan.setWifiCredentials(trySsid.c_str(), tryPassword.c_str());  // stored in NVS by HomeSpan
+    // The WiFi driver stores its mode: leave station only, or the setup access
+    // point would come back after the restart.
+    WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_STA);
     ESP.restart();
   }
 }
