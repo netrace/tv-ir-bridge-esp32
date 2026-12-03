@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+* Matter (experimental): the amplifier power as an on/off plug for Alexa, Google Home and other Matter apps, next to Apple Home. Pairing code and QR code in the web interface. It reports "TV IR Bridge" as vendor instead of the library's test name; the software version shown by the apps stays 0, fixed in the precompiled Matter library.
 * WiFi setup screen with a QR code: scanning it with the phone camera joins the setup network directly.
 * Own WiFi setup page instead of HomeSpan's: network list with signal strength, show password, and a connection test before saving. No more HomeKit setup code field, and nothing loaded from the Internet.
 * Apple Home accessory details: manufacturer, model (the web interface address), serial number and firmware version.
