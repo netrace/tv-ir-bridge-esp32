@@ -156,6 +156,14 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <button onclick="act('homekit_newcode','Generate a new setup code? The device will need to be paired again.')">New setup code</button>
 </div></section>
 
+<section id="matterbox" style="display:none"><h2>Matter (Alexa, Google Home)</h2>
+<p>Status: <b id="mtstate"></b></p>
+<div id="mtpair"><p>Pairing code: <b class="mono" id="mtcode"></b></p>
+<p class="note">In the Alexa app: Devices, +, Add Device, Matter, then scan this code or type the numbers. The device appears as a plug that switches the amplifier on and off.</p>
+<img id="mtqrimg" alt="Matter pairing QR code" width="200" height="200" style="background:#fff;padding:8px;border-radius:8px"></div>
+<div class="row"><button onclick="act('matter_unpair','Remove the device from Alexa and every other Matter app?')">Unpair from Matter</button></div>
+</section>
+
 <section><h2>Maintenance</h2>
 <div class="row">
 <button id="tvforget" onclick="act('tv_forget','Erase the TV authorization?')">Pair the TV again</button>
@@ -301,6 +309,7 @@ async function refresh(){try{const s=await (await fetch('/api/status')).json();
  $('amp').textContent=!s.ampOn?'Off':s.muted?'Muted':'On';
  $('vol').textContent=s.tvVolume>=0?s.tvVolume:'—';
  $('tv').innerHTML=!s.tvConfigured?'<span class="no">Not configured</span>':s.tvConnected?'<span class="ok">On</span>':s.tvPairingPrompt?'Accept on the TV':'Off';
+ if(s.matter){$('matterbox').style.display='';$('mtstate').innerHTML=s.matter.paired?'<span class="ok">Paired</span>':'<span class="no">Not paired</span>';$('mtcode').textContent=s.matter.code;$('mtpair').style.display=s.matter.paired?'none':'';if(!s.matter.paired&&!$('mtqrimg').src)$('mtqrimg').src='/api/matter/qr.svg'}
  $('hk').innerHTML=s.homekitPaired?'<span class="ok">Paired</span>':'<span class="no">Not paired</span>';
  if(s.homekitPaired!=window._hkp){window._hkp=s.homekitPaired;$('hkqr').style.display=s.homekitPaired?'none':'';if(!s.homekitPaired)$('hkqrimg').src='/api/homekit/qr.svg?'+Date.now()}
  showPassword(s.passwordSet);

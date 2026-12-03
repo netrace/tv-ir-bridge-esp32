@@ -10,6 +10,7 @@
 #include "amp.h"
 #include "console_log.h"
 #include "display.h"
+#include "matter_bridge.h"
 #include "mqtt.h"
 #include "settings.h"
 #include "state.h"
@@ -132,6 +133,12 @@ static void handleStatus() {
   doc["tvPairingPrompt"] = s.tvPairingPrompt;
   doc["tvVolume"] = s.tvVolume;
   doc["homekitPaired"] = s.homekitPaired;
+#if WITH_MATTER
+  JsonObject matter = doc["matter"].to<JsonObject>();  // absent on boards without Matter
+  matter["paired"] = matterPaired();
+  String code = matterPairingCode();
+  matter["code"] = code.length() == 11 ? code.substring(0, 4) + "-" + code.substring(4, 7) + "-" + code.substring(7) : code;
+#endif
   doc["ip"] = s.ip;
   doc["hostname"] = s.hostname;
   doc["rssi"] = WiFi.RSSI();
@@ -386,6 +393,9 @@ static void handleAction() {
     logEvent("New HomeKit setup code generated");
     sendOk("New code, restarting…", true);
     schedule("reboot", 1000);
+  } else if (a == "matter_unpair" && WITH_MATTER) {
+    sendOk("Matter pairing erased, restarting…", true);
+    schedule("matter_unpair");
   } else if (a == "reboot" || a == "homekit_unpair" || a == "wifi_reset" || a == "factory") {
     sendOk("Done, restarting…", true);
     schedule(a.c_str());
@@ -440,11 +450,7 @@ static void qrToSvg(esp_qrcode_handle_t qr) {
   qrSvg += "\"/></svg>";
 }
 
-static void handleHomekitQr() {
-  if (!allowed(ACCESS_READ)) return;
-  HapQR hap;
-  const char *payload = hap.get(strtoul(settings.homekitCode.c_str(), nullptr, 10), HOMEKIT_SETUP_ID,
-                                (uint8_t)Category::Television);
+static void sendQr(const char *payload) {
   qrSvg = "";
   esp_qrcode_config_t cfg = ESP_QRCODE_CONFIG_DEFAULT();
   cfg.display_func = qrToSvg;
@@ -454,6 +460,21 @@ static void handleHomekitQr() {
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "image/svg+xml", qrSvg);
   qrSvg = String();  // free the memory
+}
+
+static void handleHomekitQr() {
+  if (!allowed(ACCESS_READ)) return;
+  HapQR hap;
+  sendQr(hap.get(strtoul(settings.homekitCode.c_str(), nullptr, 10), HOMEKIT_SETUP_ID,
+                 (uint8_t)Category::Television));
+}
+
+// Matter onboarding QR code ("MT:..."), for the Alexa or Google Home app.
+static void handleMatterQr() {
+  if (!allowed(ACCESS_READ)) return;
+  String payload = matterQrPayload();
+  if (payload.isEmpty()) return sendError(404, "Matter not available");
+  sendQr(payload.c_str());
 }
 
 // Last few kilobytes of the serial output (HomeSpan pairing steps and more).
@@ -506,6 +527,7 @@ void webBegin() {
   server.on("/api/tv/discover", HTTP_GET, handleDiscoverResult);
   server.on("/api/console", HTTP_GET, handleConsole);
   server.on("/api/homekit/qr.svg", HTTP_GET, handleHomekitQr);
+  server.on("/api/matter/qr.svg", HTTP_GET, handleMatterQr);
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.collectHeaders(COLLECT_HEADERS, 1);
@@ -526,6 +548,8 @@ void webLoop() {
       logEvent("Unpaired from HomeKit");
       homeSpan.processSerialCommand("U");  // remove all HomeKit controllers
       ESP.restart();
+    } else if (a == "matter_unpair") {
+      matterUnpair();  // erases the Matter pairing and restarts
     } else if (a == "wifi_reset") {
       homeSpan.processSerialCommand("X");  // erase WiFi credentials and restart
     } else if (a == "factory") {

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef WITH_MATTER
+#define WITH_MATTER 0
+#endif
+
 #include <Arduino.h>
 
 // Matter (Alexa, Google Home, SmartThings...): the amplifier as an on/off
