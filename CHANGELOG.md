@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+* Once Matter is paired, Bluetooth is turned off to free internal memory; it comes back after "Unpair from Matter".
 * Volume commands no longer block the main loop: IR frames go out in the background.
 
 ### Removed

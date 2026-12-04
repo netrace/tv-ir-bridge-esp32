@@ -3,6 +3,8 @@
 #if WITH_MATTER
 #include <Matter.h>
 #include <platform/DeviceInstanceInfoProvider.h>
+#include <platform/PlatformManager.h>
+#include <platform/internal/BLEManager.h>
 
 #include <WiFi.h>
 
@@ -56,6 +58,17 @@ class BridgeInfo : public chip::DeviceLayer::DeviceInstanceInfoProvider {
 
 static MatterOnOffPlugin plug;
 static bool lastPaired = false;
+static bool bleOff = false;
+
+// Bluetooth is only used to pair with a Matter app. Once paired, stop it: it
+// holds tens of KB of the internal RAM that WiFi, TLS and HomeKit need. After
+// "Unpair from Matter" the board restarts unpaired, with Bluetooth on again.
+static void stopBluetooth() {
+  if (bleOff) return;
+  bleOff = true;
+  chip::DeviceLayer::PlatformMgr().ScheduleWork([](intptr_t) { chip::DeviceLayer::Internal::BLEMgr().Shutdown(); });
+  logEvent("Matter: paired, Bluetooth off");
+}
 
 // A command from Alexa or another Matter controller.
 static bool onPlug(bool on) {
@@ -72,6 +85,7 @@ void matterBegin() {
       lastPaired = paired;
       logEvent(paired ? "Matter: paired" : "Matter: not paired");
     }
+    if (paired && event == MATTER_COMMISSIONING_COMPLETE) stopBluetooth();
   });
   Matter.begin();
   // Basic Information attributes are read from the provider at every read.
@@ -79,6 +93,7 @@ void matterBegin() {
   chip::DeviceLayer::SetDeviceInstanceInfoProvider(&info);
   lastPaired = Matter.isDeviceCommissioned();
   logEvent(lastPaired ? "Matter: started, paired" : "Matter: started, waiting for pairing");
+  if (lastPaired) stopBluetooth();
 }
 
 void matterReflectPower(bool on) { plug.setOnOff(on); }
