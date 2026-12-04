@@ -1,14 +1,21 @@
 name: Release
 
-# Two ways to publish a release:
-# * Actions tab → Release → "Run workflow" on main: creates the tag v<FW_VERSION>
-#   from src/version.h, builds both boards and publishes the release.
-# * Push a tag v<FW_VERSION> (or create it from the Releases page).
+# Publishes a release, tag v<FW_VERSION> from src/version.h, with the notes of
+# that version from CHANGELOG.md and the firmware files. It starts:
+# * by itself, when a push to main changes src/version.h with a version that
+#   has no tag yet (a change without a new version is skipped);
+# * from Actions → Release → "Run workflow" on main;
+# * when a tag v<FW_VERSION> is pushed or created from the Releases page.
+#
+# GitHub does not let the workflow token create a tag on a commit that itself
+# changes files in .github/workflows: bump the version in a separate commit.
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths: [src/version.h]  # ignored for tags
 
 permissions:
   contents: write
@@ -20,6 +27,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      skip: ${{ steps.version.outputs.skip }}
     steps:
       - uses: actions/checkout@v6
       - name: Read and check the version
@@ -31,11 +39,15 @@ jobs:
           tag="v$version"
           if [ -z "$version" ]; then echo "::error::FW_VERSION not found in src/version.h"; exit 1; fi
 
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
             if [ "$GITHUB_REF" != "refs/heads/main" ]; then
               echo "::error::Run the release from the main branch (started from $GITHUB_REF)"; exit 1
             fi
             if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+              if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+                echo "Tag $tag already exists: nothing to release"
+                echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+              fi
               echo "::error::Tag $tag already exists: bump FW_VERSION in src/version.h first"; exit 1
             fi
           elif [ "$GITHUB_REF_NAME" != "$tag" ]; then
@@ -53,6 +65,7 @@ jobs:
   build:
     name: Firmware (${{ matrix.board }})
     needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -96,6 +109,7 @@ jobs:
   release:
     name: Publish release
     needs: [prepare, build]
+    if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
