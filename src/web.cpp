@@ -16,6 +16,7 @@
 #include "state.h"
 #include "tv_discovery.h"
 #include "tv_source.h"
+#include "updater.h"
 #include "version.h"
 #include "web_page.h"
 
@@ -133,6 +134,7 @@ static void handleStatus() {
   doc["tvPairingPrompt"] = s.tvPairingPrompt;
   doc["tvVolume"] = s.tvVolume;
   doc["homekitPaired"] = s.homekitPaired;
+  updaterJson(doc["update"].to<JsonObject>());
 #if WITH_MATTER
   JsonObject matter = doc["matter"].to<JsonObject>();  // absent on boards without Matter
   matter["paired"] = matterPaired();
@@ -277,6 +279,7 @@ static void handleGetSettings() {
   doc["mqttUser"] = settings.mqttUser;
   doc["mqttPrefix"] = settings.mqttPrefix;
   doc["volumeReleaseMs"] = settings.volumeReleaseMs;
+  doc["updateMode"] = settings.updateMode;
   doc["guardEnabled"] = settings.guardEnabled;
   doc["guardMinutes"] = settings.guardMinutes;
   doc["guardRespectManual"] = settings.guardRespectManual;
@@ -334,6 +337,11 @@ static void handlePostSettings() {
     if (doc["mqttPassword"].is<const char *>()) settings.mqttPassword = doc["mqttPassword"].as<String>();
   }
   settings.volumeReleaseMs = release;
+  if (doc["updateMode"].is<int>()) {
+    int mode = doc["updateMode"];
+    if (mode < UPDATE_OFF || mode > UPDATE_AUTO) return sendError(400, "Invalid update mode");
+    settings.updateMode = mode;
+  }
   if (doc["guardMinutes"].is<int>()) {
     int minutes = doc["guardMinutes"];
     if (minutes < 1 || minutes > 240) return sendError(400, "Invalid off guard interval (1-240 minutes)");
@@ -393,6 +401,12 @@ static void handleAction() {
     logEvent("New HomeKit setup code generated");
     sendOk("New code, restarting…", true);
     schedule("reboot", 1000);
+  } else if (a == "update_check") {
+    updaterCheckNow();
+    sendOk("Checking for updates…");
+  } else if (a == "update_install") {
+    updaterInstallNow();
+    sendOk("Downloading the update, the bridge restarts when done");
   } else if (a == "matter_unpair" && WITH_MATTER) {
     sendOk("Matter pairing erased, restarting…", true);
     schedule("matter_unpair");

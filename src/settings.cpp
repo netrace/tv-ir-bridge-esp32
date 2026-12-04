@@ -64,6 +64,7 @@ void Settings::load() {
   mqttPrefix = prefs.getString("mq_prefix", "homeassistant");
 
   volumeReleaseMs = prefs.getUShort("vol_rel", 200);
+  updateMode = prefs.getUChar("upd_mode", 1);
   guardEnabled = prefs.getBool("gd_on", true);
   guardMinutes = prefs.getUShort("gd_min", 10);
   guardRespectManual = prefs.getBool("gd_man", true);
@@ -99,6 +100,7 @@ void Settings::save() {
   prefs.putString("mq_prefix", mqttPrefix);
 
   prefs.putUShort("vol_rel", volumeReleaseMs);
+  prefs.putUChar("upd_mode", updateMode);
   for (const char *old : {"fl_max", "fl_win", "fl_cool"})  // volume event limit of version 0.9
     if (prefs.isKey(old)) prefs.remove(old);
   prefs.putBool("gd_on", guardEnabled);

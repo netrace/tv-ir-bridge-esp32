@@ -22,12 +22,13 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 .note{color:var(--mut);font-size:13px;margin:4px 0}
 #log{max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:var(--mut)}
 #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;max-width:90vw}
-.ok{color:var(--ok)}.no{color:var(--bad)}
+.ok{color:var(--ok)}.no{color:var(--bad)}.new{color:var(--acc);font-weight:600}a{color:var(--acc)}
 .pick{display:block;width:100%;text-align:left;margin-top:8px}.pick small{display:block;color:var(--mut);font-size:13px}.pick.pri small{color:rgba(255,255,255,.85)}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px;margin-bottom:8px}
 header h1{margin:0 0 6px;display:flex;align-items:baseline;gap:10px}header h1 small{font-size:13px;font-weight:400;color:var(--mut)}
 nav{display:flex;flex-wrap:wrap;gap:6px}nav a{flex:none;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--fg);text-decoration:none;background:var(--card)}
 section{scroll-margin-top:110px}
+#updbanner{background:var(--btn);color:#fff;border-radius:12px;padding:10px 16px;margin-bottom:16px}#updbanner a{color:#fff;font-weight:600}
 @media (max-width:520px){.grid{grid-template-columns:1fr 1fr}.two:not(.mono){grid-template-columns:1fr}section{scroll-margin-top:130px}}.qr{background:#fff;padding:8px;border-radius:8px;width:200px;height:200px;display:block;margin:8px 0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px}.kv dt{color:var(--mut)}.kv dd{margin:0}
 pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;font:12px/1.5 ui-monospace,monospace;color:var(--mut);margin:12px 0 0}
@@ -36,6 +37,8 @@ pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:
 <body><main>
 <header><h1>TV IR Bridge <small id="ver"></small></h1>
 <nav><a href="#status">Status</a><a href="#tv">TV</a><a href="#device">Amplifier</a><a href="#homekit">Apple Home</a><a href="#matter" id="navmatter" style="display:none">Alexa</a><a href="#ha">Home Assistant</a><a href="#maintenance">Maintenance</a><a href="#logs">Logs</a></nav></header>
+
+<div id="updbanner" style="display:none"><span id="updbannertext"></span> <a href="#maintenance">See Maintenance</a></div>
 
 <section id="pwbox" style="display:none"><h2>Set a password</h2>
 <p class="note"><span class="no">Until you set a password, no setting can be changed.</span> User: <b>admin</b>.</p>
@@ -187,7 +190,17 @@ pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:
 <button class="bad" onclick="act('wifi_reset','Erase WiFi? The device will open its setup network.')">Change WiFi</button>
 <button class="bad" onclick="act('factory','Erase EVERYTHING and go back to factory settings?')">Factory reset</button>
 </div>
-<h3>Firmware update</h3>
+<h3>Firmware</h3>
+<dl class="kv"><dt>Installed</dt><dd id="updinst">…</dd><dt>Latest release</dt><dd id="updlatest">…</dd></dl>
+<div class="row" id="updactions"><button onclick="act('update_check')">Check now</button>
+<button class="pri" id="updinstall" style="display:none" onclick="act('update_install','Download and install the update? The bridge restarts when done.')">Install update</button>
+<a id="updnotes" href="#" target="_blank" rel="noopener" style="display:none;align-self:center">Release notes</a></div>
+<form id="updf" onsubmit="return saveForm(event,UPD_FIELDS)">
+<label>Updates</label>
+<div class="row"><select name="updateMode" style="flex:1;min-width:200px"><option value="1">Check daily and tell me</option><option value="2">Install automatically while the TV is off</option><option value="0">Do not check</option></select><button class="pri">Save</button></div>
+</form>
+<p class="note">Updates come from the project's GitHub releases, downloaded over HTTPS. Settings and pairings are kept.</p>
+<h3>Install a file</h3>
 <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button onclick="upload()">Upload</button></div>
 <p id="fwp" class="note"></p>
 <div id="pwchange" style="display:none"><h3>Change password</h3>
@@ -213,6 +226,7 @@ const PROTO=['headerMark','headerSpace','oneMark','oneSpace','zeroMark','zeroSpa
 // Form fields per section: [name, kind] with kind s(tring), n(umber), b(oolean select), p(assword, sent only if typed)
 const TV_FIELDS=[['tvType','s'],['tvHost','s'],['tvPort','n'],['volumeReleaseMs','n'],['guardEnabled','b'],['guardMinutes','n'],['guardRespectManual','b']];
 const HK_FIELDS=[['homekitName','s']];
+const UPD_FIELDS=[['updateMode','n']];
 const HA_FIELDS=[['mqttEnabled','b'],['mqttHost','s'],['mqttPort','n'],['mqttUser','s'],['mqttPassword','p'],['mqttPrefix','s']];
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',3500)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -319,7 +333,7 @@ async function findTv(){const btn=$('findbtn'),box=$('found');btn.disabled=true;
  catch(err){box.innerHTML='';toast(err.message)}finally{btn.disabled=false}}
 async function load(){const s=await (await fetch('/api/settings')).json();
  tvTypes=s.tvTypes;fld('tvType').innerHTML=tvTypes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');
- for(const [n,k] of [...TV_FIELDS,...HK_FIELDS,...HA_FIELDS]){if(k=='p')continue;fld(n).value=k=='b'?(s[n]?'1':'0'):s[n]}
+ for(const [n,k] of [...TV_FIELDS,...HK_FIELDS,...HA_FIELDS,...UPD_FIELDS]){if(k=='p')continue;fld(n).value=k=='b'?(s[n]?'1':'0'):s[n]}
  const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';$('findbtn').style.display=tt&&tt.discovery?'':'none';
  fillDevice(s.device);$('devname').textContent=s.device.name;$('devname').title=s.device.name;
  $('t_amp_toggle').style.display=s.device.codes.amp_toggle==null?'none':'';$('t_mute_toggle').style.display=s.device.codes.mute_toggle==null?'none':'';
@@ -339,6 +353,10 @@ async function refresh(){try{const s=await (await fetch('/api/status')).json();
   const mt=s.matter.paired?ok('Paired'):no('Not paired');$('mt').innerHTML=mt;$('mtstate').innerHTML=mt;$('mtcode').textContent=s.matter.code;
   $('mtpair').style.display=s.matter.paired?'none':'';$('mtpaired').style.display=s.matter.paired?'':'none';
   if(!s.matter.paired&&!$('mtqrimg').getAttribute('src'))$('mtqrimg').src='/api/matter/qr.svg'}
+ if(s.update){const u=s.update;$('updinst').textContent=u.installed;
+  $('updlatest').innerHTML=u.installing?'Installing '+esc(u.latest)+'…':u.checking?'Checking…':u.error?no('Check failed: '+esc(u.error)):!u.latest?(u.mode==0?'Not checked (updates off)':'Not checked yet'):u.available?'<span class="new">'+esc(u.latest)+' available</span>':ok(esc(u.latest)+', up to date');
+  $('updinstall').style.display=u.available&&!u.installing?'':'none';$('updnotes').style.display=u.url?'':'none';if(u.url)$('updnotes').href=u.url;
+  $('updbanner').style.display=u.available?'':'none';$('updbannertext').textContent=u.installing?'Installing '+u.latest+'…':'Firmware '+u.latest+' is available.'}
  $('pwbox').style.display=s.passwordSet?'none':'';$('pwchange').style.display=s.passwordSet?'':'none';
  $('mq').innerHTML=s.mqtt=='connected'?ok('Connected'):s.mqtt=='disconnected'?no('Not connected'):'Disabled';
  $('net').textContent='IP '+s.ip+' · '+s.hostname+' · WiFi '+s.rssi+' dBm · free memory '+Math.round(s.heap/1024)+' KB · up '+Math.round(s.uptime/60)+' min';

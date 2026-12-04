@@ -19,6 +19,7 @@
 #include "state.h"
 #include "tv_discovery.h"
 #include "tv_source.h"
+#include "updater.h"
 #include "version.h"
 #include "web.h"
 
@@ -319,6 +320,7 @@ void loop() {
   webLoop();
   mqttLoop();
   ampGuardLoop();
+  updaterLoop();
   buttonLoop();
   networkWatch();
 }

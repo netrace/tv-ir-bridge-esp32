@@ -4,15 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
 ### Added
 
+* Firmware updates from GitHub: the bridge checks the latest release once a day and shows it in the web interface and the event log, with an Install button. Optionally it installs updates by itself while the TV is off.
 * Matter (experimental): the amplifier power as an on/off plug for Alexa, Google Home and other Matter apps, next to Apple Home. Pairing code and QR code in the web interface. It reports "TV IR Bridge" as vendor instead of the library's test name; the software version shown by the apps stays 0, fixed in the precompiled Matter library.
 * WiFi setup screen with a QR code: scanning it with the phone camera joins the setup network directly.
 * Own WiFi setup page instead of HomeSpan's: network list with signal strength, show password, and a connection test before saving. No more HomeKit setup code field, and nothing loaded from the Internet.
 * Apple Home accessory details: manufacturer, model (the web interface address), serial number and firmware version.
 * Find TV on the network: the web interface lists the LG webOS TVs found with SSDP and mDNS (AirPlay), and fills in the IP address with a tap.
 * Held volume key: a burst of TV volume events becomes one held key, sent the way the original remote sends it (full command repeated every 108 ms for the Cambridge Audio 540R), instead of a series of separate commands. An optional short repeat frame is part of the device protocol (NEC profile, `lircd.conf` import).
-
 * Apple Home setup QR code in the web interface, shown until the device is paired.
 * Serial log in the web interface: the last 8 KB written to the USB serial port, including the Apple Home pairing steps, readable without a cable.
 
@@ -57,5 +59,6 @@ First public release. It builds and every part has been checked on a computer, b
 * Protections: required password, CSRF, DNS rebinding, random setup network password.
 * Support for the Waveshare ESP32-S3-ePaper-1.54 V1 and V2 boards.
 
-[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/netrace/tv-ir-bridge-esp32/releases/tag/v0.9.0

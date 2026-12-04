@@ -141,11 +141,14 @@ There is no configuration file to edit: everything is set up from the display an
 
 ### Later updates
 
-From the web interface, Maintenance section, upload the `firmware.bin` file of the new release. No cable needed.
+From version 0.10.0 the bridge checks the [releases](https://github.com/netrace/tv-ir-bridge-esp32/releases) once a day. A new version shows up at the top of the web interface and in the event log; install it from **Maintenance → Firmware → Install update**. In the same place you can choose to install updates automatically while the TV is off, or not to check at all. Settings and pairings are kept.
 
-With a cable, flash only `firmware.bin` at address `0x10000`: WiFi, password, Apple Home pairing and settings are kept.
+You can also upload a `firmware.bin` file by hand, from **Maintenance → Install a file**.
+
+With a cable, flash only `firmware.bin` at address `0x10000` and erase the boot selection at `0xe000`, so the board starts the new firmware even after an update from the web interface. WiFi, password, pairings and settings are kept.
 
 ```bash
+esptool --chip esp32s3 erase-region 0xe000 0x2000
 esptool --chip esp32s3 write-flash 0x10000 tv-ir-bridge-v2-firmware.bin
 ```
 

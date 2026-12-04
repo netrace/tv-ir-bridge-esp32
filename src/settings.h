@@ -47,6 +47,8 @@ struct Settings {
   // TV volume held: the hold ends this long after the last TV volume event.
   uint16_t volumeReleaseMs = 200;
 
+  uint8_t updateMode = 1;         // 0 off, 1 notify, 2 install automatically (see updater.h)
+
   // Off guard: while the TV is off, repeat AMP_OFF every guardMinutes.
   bool guardEnabled = true;
   uint16_t guardMinutes = 10;

@@ -44,6 +44,8 @@ Every build produces, in `.pio/build/<environment>/`:
 | `src/mqtt.cpp`, `src/ha_discovery.cpp` | Home Assistant integration |
 | `src/settings.cpp` | settings stored in NVS |
 | `src/state.cpp` | state shared between the parts, event log |
+| `src/updater.cpp` | checks the GitHub releases and installs updates over HTTPS |
+| `src/matter_bridge.cpp` | Matter on/off plug (Alexa, Google Home) |
 | `src/console_log.cpp` | copy of the USB serial output for the web page (`GET /api/console`) |
 | `src/board.h` | Waveshare board pins |
 
