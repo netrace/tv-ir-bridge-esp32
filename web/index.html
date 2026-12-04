@@ -354,7 +354,7 @@ async function refresh(){try{const s=await (await fetch('/api/status')).json();
   $('mtpair').style.display=s.matter.paired?'none':'';$('mtpaired').style.display=s.matter.paired?'':'none';
   if(!s.matter.paired&&!$('mtqrimg').getAttribute('src'))$('mtqrimg').src='/api/matter/qr.svg'}
  if(s.update){const u=s.update;$('updinst').textContent=u.installed;
-  $('updlatest').innerHTML=u.installing?'Installing '+esc(u.latest)+'…':u.checking?'Checking…':u.error?no('Check failed: '+esc(u.error)):!u.latest?(u.mode==0?'Not checked (updates off)':'Not checked yet'):u.available?'<span class="new">'+esc(u.latest)+' available</span>':ok(esc(u.latest)+', up to date');
+  $('updlatest').innerHTML=u.installing?'Installing '+esc(u.latest)+'…':u.checking?'Checking…':u.error?no('Check failed: '+esc(u.error)):!u.latest?(u.mode==0?'Not checked (updates off)':'Not checked yet'):u.available?'<span class="new">'+esc(u.latest)+' available</span>':u.older?esc(u.latest)+' (older than the installed version)':ok(esc(u.latest)+', up to date');
   $('updinstall').style.display=u.available&&!u.installing?'':'none';$('updnotes').style.display=u.url?'':'none';if(u.url)$('updnotes').href=u.url;
   $('updbanner').style.display=u.available?'':'none';$('updbannertext').textContent=u.installing?'Installing '+u.latest+'…':'Firmware '+u.latest+' is available.'}
  $('pwbox').style.display=s.passwordSet?'none':'';$('pwchange').style.display=s.passwordSet?'':'none';

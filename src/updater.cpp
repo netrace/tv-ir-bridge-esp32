@@ -158,6 +158,7 @@ void updaterJson(JsonObject out) {
   out["installed"] = FW_VERSION;
   out["latest"] = latest;
   out["available"] = available;
+  out["older"] = latest.length() && versionNumber(latest) < versionNumber(FW_VERSION);  // e.g. a development build
   out["installing"] = installing || installRequested;
   out["checking"] = checkRequested;
   out["error"] = lastError;
