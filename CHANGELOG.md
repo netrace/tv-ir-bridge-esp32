@@ -4,9 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-04
+
 ### Changed
 
 * Releases are published automatically when a new version reaches `main`.
+
+### Fixed
+
+* Firmware section: when the latest release is older than the installed firmware, it says so instead of "up to date".
 
 ## [0.10.0] - 2026-12-04
 
@@ -63,6 +69,7 @@ First public release. It builds and every part has been checked on a computer, b
 * Protections: required password, CSRF, DNS rebinding, random setup network password.
 * Support for the Waveshare ESP32-S3-ePaper-1.54 V1 and V2 boards.
 
-[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/netrace/tv-ir-bridge-esp32/releases/tag/v0.9.0
