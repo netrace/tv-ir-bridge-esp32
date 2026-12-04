@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TV IR Bridge</title>
 <style>
-:root{--bg:#f4f4f2;--card:#fff;--fg:#1d1d1f;--mut:#6e6e73;--acc:#0a66c2;--bad:#c62828;--ok:#2e7d32;--bd:#ddd}
-@media (prefers-color-scheme:dark){:root{--bg:#111;--card:#1c1c1e;--fg:#f2f2f7;--mut:#a1a1a6;--acc:#4ea1ff;--bad:#ff6b6b;--ok:#5ad16b;--bd:#333}}
+:root{--bg:#f4f4f2;--card:#fff;--fg:#1d1d1f;--mut:#6e6e73;--acc:#0a66c2;--btn:#0a66c2;--bad:#c62828;--ok:#2e7d32;--bd:#ddd}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--card:#1c1c1e;--fg:#f2f2f7;--mut:#a1a1a6;--acc:#4ea1ff;--btn:#1f6fd1;--bad:#ff6b6b;--ok:#5ad16b;--bd:#333}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg)}
 main{max-width:720px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0 16px}h2{font-size:16px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 4px}
 section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.tile{border:1px solid var(--bd);border-radius:10px;padding:10px}.tile b{display:block;font-size:20px}.tile>span{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{border:1px solid var(--bd);border-radius:10px;padding:10px;min-width:0}.tile b{display:block;font-size:20px}.tile>span{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.bad{color:var(--bad);border-color:var(--bad)}
+button.pri{background:var(--btn);border-color:var(--btn);color:#fff}input[type=file]{padding:6px}input[type=file]::file-selector-button{font:inherit;padding:5px 10px;margin-right:8px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}button.bad{color:var(--bad);border-color:var(--bad)}
 .row{display:flex;flex-wrap:wrap;gap:8px}label{display:block;margin:8px 0 4px;color:var(--mut);font-size:13px}
 input,select,textarea{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
 textarea{font:12px/1.4 ui-monospace,monospace;min-height:140px}
@@ -26,8 +26,9 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 .pick{display:block;width:100%;text-align:left;margin-top:8px}.pick small{display:block;color:var(--mut);font-size:13px}.pick.pri small{color:rgba(255,255,255,.85)}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px;margin-bottom:8px}
 header h1{margin:0 0 6px;display:flex;align-items:baseline;gap:10px}header h1 small{font-size:13px;font-weight:400;color:var(--mut)}
-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}nav a{flex:none;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--fg);text-decoration:none;background:var(--card)}
-section{scroll-margin-top:96px}.qr{background:#fff;padding:8px;border-radius:8px;width:200px;height:200px;display:block;margin:8px 0}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav a{flex:none;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--fg);text-decoration:none;background:var(--card)}
+section{scroll-margin-top:110px}
+@media (max-width:520px){.grid{grid-template-columns:1fr 1fr}.two:not(.mono){grid-template-columns:1fr}section{scroll-margin-top:130px}}.qr{background:#fff;padding:8px;border-radius:8px;width:200px;height:200px;display:block;margin:8px 0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px}.kv dt{color:var(--mut)}.kv dd{margin:0}
 pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;font:12px/1.5 ui-monospace,monospace;color:var(--mut);margin:12px 0 0}
 </style>
@@ -45,7 +46,7 @@ pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:
 
 <section id="status"><h2>Status</h2>
 <div class="grid">
-<div class="tile"><span id="devname">Amplifier</span><b id="amp">…</b></div>
+<div class="tile"><span id="devname" title="Amplifier">Amplifier</span><b id="amp">…</b></div>
 <div class="tile"><span>TV</span><b id="tv">…</b></div>
 <div class="tile"><span>TV volume</span><b id="vol">…</b></div>
 <div class="tile"><span>Apple Home</span><b id="hk">…</b></div>
@@ -54,7 +55,7 @@ pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:
 </div>
 <p id="net" class="note" style="margin-top:12px"></p>
 <h3>Send a command</h3>
-<div class="row">
+<div class="cmds">
 <button onclick="ir('amp_on')">Power on</button><button onclick="ir('amp_off')">Power off</button>
 <button onclick="ir('vol_up')">Volume +</button><button onclick="ir('vol_down')">Volume −</button>
 <button onclick="ir('mute_on')">Mute</button><button onclick="ir('mute_off')">Unmute</button>
@@ -320,7 +321,7 @@ async function load(){const s=await (await fetch('/api/settings')).json();
  tvTypes=s.tvTypes;fld('tvType').innerHTML=tvTypes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');
  for(const [n,k] of [...TV_FIELDS,...HK_FIELDS,...HA_FIELDS]){if(k=='p')continue;fld(n).value=k=='b'?(s[n]?'1':'0'):s[n]}
  const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';$('findbtn').style.display=tt&&tt.discovery?'':'none';
- fillDevice(s.device);$('devname').textContent=s.device.name;
+ fillDevice(s.device);$('devname').textContent=s.device.name;$('devname').title=s.device.name;
  $('t_amp_toggle').style.display=s.device.codes.amp_toggle==null?'none':'';$('t_mute_toggle').style.display=s.device.codes.mute_toggle==null?'none':'';
  $('code').textContent=s.homekitCode.replace(/(\d{3})(\d{2})(\d{3})/,'$1-$2-$3');$('ver').textContent='firmware '+s.version}
 async function saveForm(e,fields){e.preventDefault();const b={};
