@@ -3,7 +3,10 @@
 #include <HomeSpan.h>
 #include <WiFi.h>
 #include <esp_random.h>
+#include <esp_heap_caps.h>
+#include <mbedtls/platform.h>
 #include <mdns.h>
+#include <nvs.h>
 
 #include "amp.h"
 #include "board.h"
@@ -182,7 +185,31 @@ static void networkWatch() {
 
 // ---------------------------------------------------------------------------
 
+// mbedTLS is built to allocate only from the small internal RAM, which Matter
+// and Bluetooth also need: with Matter running, the TLS connection to the TV
+// failed with "Memory allocation failed". Put its larger blocks in PSRAM.
+static void *tlsCalloc(size_t n, size_t size) {
+  void *p = nullptr;
+  if (n * size >= 512) p = heap_caps_calloc(n, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!p) p = heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  return p;
+}
+
+static void tlsFree(void *p) { heap_caps_free(p); }
+
+// Once, after everything started: free memory and settings space.
+static void logResources() {
+  nvs_stats_t nvs;
+  bool nvsOk = nvs_get_stats(NULL, &nvs) == ESP_OK;
+  logEvent("Memory: internal %u KB free (largest block %u KB), PSRAM %u KB free; settings %u of %u entries used",
+           (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024), nvsOk ? (unsigned)nvs.used_entries : 0,
+           nvsOk ? (unsigned)nvs.total_entries : 0);
+}
+
 void setup() {
+  mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree);  // before anything uses TLS
   consoleBegin();  // before anything prints: keeps the serial output for the web page
   pinMode(VBAT_PWR_PIN, OUTPUT);
   digitalWrite(VBAT_PWR_PIN, HIGH);   // stay on when running from battery
@@ -278,6 +305,13 @@ void loop() {
   if (!matterStarted && WiFi.status() == WL_CONNECTED) {
     matterStarted = true;
     matterBegin();
+  }
+  static uint32_t resourcesAt = 0;
+  if (matterStarted && !resourcesAt) {
+    resourcesAt = millis();
+  } else if (resourcesAt && resourcesAt != 1 && millis() - resourcesAt > 15000) {
+    resourcesAt = 1;  // logged
+    logResources();
   }
   tvLoop();
   ampVolumeLoop();  // right after the TV events, for the lowest delay
