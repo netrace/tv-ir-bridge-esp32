@@ -26,7 +26,7 @@ const settings = {
 const status = {
   ampOn: true, muted: false, tvConfigured: true, tvConnected: true, tvPairingPrompt: false, tvVolume: 23,
   homekitPaired: true, mqtt: 'connected', passwordSet: true, ip: '192.168.1.57', hostname: 'tv-ir-bridge.local',
-  rssi: -58, heap: 182000, uptime: 4300,
+  rssi: -58, heap: 182000, uptime: 4300, matter: { paired: true, code: '3497-011-2332' },
   log: ['00:00:04 WiFi connected, IP 192.168.1.57', '00:00:05 MQTT connected to 192.168.1.10',
     '00:00:05 TV: LG webOS integration', '18:42:10 TV on', '18:42:10 IR AMP_ON from TV',
     '18:42:31 IR VOL_UP from TV', '18:42:31 IR VOL_UP from TV', '18:55:02 IR MUTE_ON from HomeKit',
@@ -65,10 +65,10 @@ async function open(browser, colorScheme) {
   return p;
 }
 
-// Screenshot from the top of section `from` to the bottom of section `to` (0-based).
+// Screenshot from the top of section `from` to the bottom of section `to` (element ids).
 async function shootSections(p, from, to, file) {
-  const boxes = await p.$$eval('main > section', ss => ss.map(s => { const r = s.getBoundingClientRect(); return { y: r.top + scrollY, h: r.height, x: r.left, w: r.width }; }));
-  const a = boxes[from], b = boxes[to];
+  const box = id => p.$eval('#' + id, s => { const r = s.getBoundingClientRect(); return { y: r.top + scrollY, h: r.height, x: r.left, w: r.width }; });
+  const a = await box(from), b = await box(to);
   await p.screenshot({ path: path.join(docs, file), fullPage: true,
     clip: { x: a.x - 12, y: a.y - 12, width: a.w + 24, height: b.y + b.h - a.y + 24 } });
   console.log('docs/' + file);
@@ -77,14 +77,17 @@ async function shootSections(p, from, to, file) {
 (async () => {
   const browser = await chromium.launch();
   let p = await open(browser, 'light');
-  await shootSections(p, 1, 2, 'web-status.png');      // Status + IR commands
-  await shootSections(p, 4, 4, 'web-settings.png');    // Settings
+  await p.evaluate(() => { document.querySelector('header').style.position = 'static'; });
+  await shootSections(p, 'status', 'status', 'web-status.png');
+  await shootSections(p, 'tv', 'tv', 'web-settings.png');
   await p.evaluate(() => { document.getElementById('imp').open = true; });
   await p.fill('#lircd', SAMPLE_LIRCD);
   await p.click('text=Analyze');
-  await shootSections(p, 3, 3, 'web-device.png');      // Device, during a lircd import
+  await shootSections(p, 'device', 'device', 'web-device.png');  // during a lircd import
   await p.close();
   p = await open(browser, 'dark');
-  await shootSections(p, 1, 2, 'web-status-dark.png');
+  await p.evaluate(() => { document.querySelector('header').style.position = 'static'; });
+  await shootSections(p, 'status', 'status', 'web-status-dark.png');
+  await shootSections(p, 'homekit', 'ha', 'web-integrations.png');
   await browser.close();
 })();

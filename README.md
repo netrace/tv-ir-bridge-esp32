@@ -165,22 +165,24 @@ Give the TV a fixed IP address, with a DHCP reservation on your router.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/web-status-dark.png">
-    <img src="docs/web-status.png" width="400" alt="Web interface: status of amplifier, TV volume, TV, Apple Home and Home Assistant, with the IR command test buttons">
+    <img src="docs/web-status.png" width="400" alt="Web interface: status of amplifier, TV, TV volume, Apple Home, Alexa (Matter) and Home Assistant, with the IR command buttons">
   </picture>
 </p>
 
-| Device | Settings |
-| --- | --- |
-| <img src="docs/web-device.png" width="360" alt="Device section during a lircd import: each function mapped to a key of the remote"> | <img src="docs/web-settings.png" width="360" alt="Settings section: TV, Apple Home name, Home Assistant, TV volume and off guard"> |
+| TV | Amplifier IR | Integrations |
+| --- | --- | --- |
+| <img src="docs/web-settings.png" width="260" alt="TV section: TV type, address, find on the network, held volume key and off guard"> | <img src="docs/web-device.png" width="260" alt="Amplifier IR section during a lircd import: each function mapped to a key of the remote"> | <img src="docs/web-integrations.png" width="260" alt="Apple Home, Alexa (Matter) and Home Assistant sections"> |
 
-The interface, at `http://tv-ir-bridge.local`, lets you:
+The interface, at `http://tv-ir-bridge.local`, has one section per topic, reachable from the bar at the top:
 
-* see the live status and the event log;
-* test every IR command;
-* choose the amplifier: profile, `lircd.conf` import, codes, protocol, output type;
-* find the TV on the network, and set up the Apple Home name, Home Assistant, the volume release time and the off guard;
-* pair the TV again, unpair from Apple Home, change WiFi, restart, factory reset;
-* update the firmware.
+* **Status**: amplifier, TV and integrations at a glance, and a button for every IR command;
+* **TV**: type and address (or find it on the network), held volume key, off guard, pair the TV again;
+* **Amplifier IR**: profile, `lircd.conf` import, codes, protocol, output type;
+* **Apple Home**: setup code and QR code, accessory name, unpair;
+* **Alexa (Matter)**: pairing code and QR code, unpair;
+* **Home Assistant**: MQTT broker and discovery;
+* **Maintenance**: restart, change WiFi, factory reset, firmware update, password;
+* **Logs**: events and the serial port output.
 
 **BOOT button** on the board: a short press turns the amplifier on or off. Holding it for 10 seconds erases WiFi and the web password and opens the setup network again.
 

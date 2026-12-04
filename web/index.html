@@ -24,30 +24,36 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;max-width:90vw}
 .ok{color:var(--ok)}.no{color:var(--bad)}
 .pick{display:block;width:100%;text-align:left;margin-top:8px}.pick small{display:block;color:var(--mut);font-size:13px}.pick.pri small{color:rgba(255,255,255,.85)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px;margin-bottom:8px}
+header h1{margin:0 0 6px;display:flex;align-items:baseline;gap:10px}header h1 small{font-size:13px;font-weight:400;color:var(--mut)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}nav a{flex:none;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--fg);text-decoration:none;background:var(--card)}
+section{scroll-margin-top:96px}.qr{background:#fff;padding:8px;border-radius:8px;width:200px;height:200px;display:block;margin:8px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+pre#console{white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;font:12px/1.5 ui-monospace,monospace;color:var(--mut);margin:12px 0 0}
 </style>
 </head>
 <body><main>
-<h1>TV IR Bridge</h1>
+<header><h1>TV IR Bridge <small id="ver"></small></h1>
+<nav><a href="#status">Status</a><a href="#tv">TV</a><a href="#device">Amplifier</a><a href="#homekit">Apple Home</a><a href="#matter" id="navmatter" style="display:none">Alexa</a><a href="#ha">Home Assistant</a><a href="#maintenance">Maintenance</a><a href="#logs">Logs</a></nav></header>
 
-<section id="pwbox"><h2 id="pwtitle">Password</h2>
-<p class="note" id="pwnote"></p>
+<section id="pwbox" style="display:none"><h2>Set a password</h2>
+<p class="note"><span class="no">Until you set a password, no setting can be changed.</span> User: <b>admin</b>.</p>
 <form onsubmit="return savePassword(event)" class="row">
 <input name="pw" type="password" autocomplete="new-password" placeholder="at least 8 characters" style="flex:1;min-width:180px">
 <button class="pri">Save password</button>
 </form></section>
 
-<section><h2>Status</h2>
+<section id="status"><h2>Status</h2>
 <div class="grid">
 <div class="tile"><span id="devname">Amplifier</span><b id="amp">…</b></div>
-<div class="tile"><span>TV volume</span><b id="vol">…</b></div>
 <div class="tile"><span>TV</span><b id="tv">…</b></div>
+<div class="tile"><span>TV volume</span><b id="vol">…</b></div>
 <div class="tile"><span>Apple Home</span><b id="hk">…</b></div>
+<div class="tile" id="mttile" style="display:none"><span>Alexa (Matter)</span><b id="mt">…</b></div>
 <div class="tile"><span>Home Assistant</span><b id="mq">…</b></div>
 </div>
 <p id="net" class="note" style="margin-top:12px"></p>
-</section>
-
-<section><h2>IR commands</h2>
+<h3>Send a command</h3>
 <div class="row">
 <button onclick="ir('amp_on')">Power on</button><button onclick="ir('amp_off')">Power off</button>
 <button onclick="ir('vol_up')">Volume +</button><button onclick="ir('vol_down')">Volume −</button>
@@ -56,7 +62,33 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <button id="t_mute_toggle" onclick="ir('mute_toggle')">Mute toggle</button>
 </div></section>
 
-<section><h2>Device</h2>
+<section id="tv"><h2>TV</h2>
+<p class="note">The amplifier follows this TV: power, volume and mute.</p>
+<form id="tvf" onsubmit="return saveForm(event,TV_FIELDS)">
+<div class="two">
+<div><label>TV type</label><select name="tvType" onchange="tvTypeChanged()"></select></div>
+<div><label>Port</label><input name="tvPort" type="number"></div>
+</div>
+<label>TV IP address</label><input name="tvHost" placeholder="192.168.1.20">
+<div class="row" id="findrow" style="margin-top:10px"><button type="button" id="findbtn" onclick="findTv()">Find TV on the network</button>
+<button type="button" id="tvforget" onclick="act('tv_forget','Erase the TV authorization? The TV will ask to accept the bridge again.')">Pair the TV again</button></div>
+<div id="found"></div>
+<h3>Held volume key</h3>
+<p class="note">The TV reports a held volume key as separate events. The bridge turns them into one held key, as the amplifier's own remote sends it, and releases it when the events stop for this long. Lower it if the volume keeps moving after you let go; raise it if a held key stutters.</p>
+<div class="two"><div><label>Release after (ms)</label><input name="volumeReleaseMs" type="number" min="100" max="2000"></div></div>
+<h3>Off guard</h3>
+<p class="note">While the TV is off, repeats AMP_OFF at regular intervals: fixes a lost command or a power on from the original remote. Needs a dedicated AMP_OFF code, and works only while WiFi is connected.</p>
+<div class="two">
+<div><label>Off guard</label><select name="guardEnabled"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+<div><label>Every (minutes)</label><input name="guardMinutes" type="number" min="1" max="240"></div>
+</div>
+<label>Manual power on while the TV is off</label>
+<select name="guardRespectManual"><option value="1">Pause until the TV turns on</option><option value="0">Switch off anyway</option></select>
+<div class="row" style="margin-top:16px"><button class="pri">Save</button></div>
+</form></section>
+
+<section id="device"><h2>Amplifier IR</h2>
+<p class="note">The device the bridge controls: profile, infrared codes and wiring.</p>
 <form id="dev" onsubmit="return saveDevice(event)">
 <div class="two">
 <div><label>Profile</label><select id="preset" onchange="applyPreset(this.value)">
@@ -112,18 +144,30 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div class="row" style="margin-top:16px"><button class="pri">Save device</button></div>
 </form></section>
 
-<section><h2>Settings</h2>
-<form id="cfg" onsubmit="return save(event)">
-<div class="two">
-<div><label>TV type</label><select name="tvType" onchange="tvTypeChanged()"></select></div>
-<div><label>TV IP address</label><input name="tvHost" placeholder="192.168.1.20"></div>
-<div><label>Port</label><input name="tvPort" type="number"></div>
-<div><label>Name in Apple Home</label><input name="homekitName"></div>
-</div>
-<div class="row" id="findrow" style="margin-top:10px"><button type="button" id="findbtn" onclick="findTv()">Find TV on the network</button></div>
-<div id="found"></div>
-<h3>Home Assistant (MQTT)</h3>
-<p class="note">Optional. With MQTT discovery the device shows up in Home Assistant by itself.</p>
+<section id="homekit"><h2>Apple Home</h2>
+<dl class="kv"><dt>Status</dt><dd id="hkstate">…</dd><dt>Setup code</dt><dd><b class="mono" id="code"></b></dd></dl>
+<div id="hkqr" style="display:none"><p class="note">In the Home app, tap + then Add Accessory and scan this code.</p><img id="hkqrimg" class="qr" alt="Apple Home setup QR code"></div>
+<form id="hkf" onsubmit="return saveForm(event,HK_FIELDS)">
+<label>Name in Apple Home</label>
+<div class="row"><input name="homekitName" style="flex:1;min-width:180px"><button class="pri">Save</button></div>
+</form>
+<p class="note">Changing the name restarts the bridge.</p>
+<div class="row" style="margin-top:8px">
+<button onclick="act('homekit_unpair','Unpair the device from Apple Home?')">Unpair from Apple Home</button>
+<button onclick="act('homekit_newcode','Generate a new setup code? The device will need to be paired again.')">New setup code</button>
+</div></section>
+
+<section id="matter" style="display:none"><h2>Alexa, Google Home (Matter)</h2>
+<dl class="kv"><dt>Status</dt><dd id="mtstate">…</dd><dt>Pairing code</dt><dd><b class="mono" id="mtcode"></b></dd></dl>
+<div id="mtpair"><p class="note">In the Alexa app: Devices, +, Add Device, Matter, then scan this code or type the numbers. The amplifier appears as a plug that switches it on and off.</p>
+<img id="mtqrimg" class="qr" alt="Matter pairing QR code"></div>
+<p class="note" id="mtpaired" style="display:none">Already paired: the code is needed only to pair again after "Unpair from Matter".</p>
+<div class="row"><button onclick="act('matter_unpair','Remove the device from Alexa and every other Matter app?')">Unpair from Matter</button></div>
+</section>
+
+<section id="ha"><h2>Home Assistant</h2>
+<p class="note">Optional, through an MQTT broker (for example the Mosquitto add-on). With MQTT discovery the bridge shows up in Home Assistant by itself: power and mute switches, volume buttons, TV state and volume, WiFi signal.</p>
+<form id="haf" onsubmit="return saveForm(event,HA_FIELDS)">
 <label>Integration</label><select name="mqttEnabled"><option value="0">Disabled</option><option value="1">Enabled</option></select>
 <div class="two">
 <div><label>MQTT broker</label><input name="mqttHost" placeholder="192.168.1.10"></div>
@@ -132,64 +176,46 @@ details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}summary{c
 <div><label>Password</label><input name="mqttPassword" type="password" placeholder="unchanged" autocomplete="new-password"></div>
 <div><label>Discovery prefix</label><input name="mqttPrefix"></div>
 </div>
-<h3>TV volume</h3>
-<p class="note">The TV reports a held volume key as separate events. The bridge turns them into one held key, as the device's own remote sends it, and releases it when the events stop for this long. Lower it if the volume keeps moving after you let go; raise it if a held key stutters. The event log shows the interval of the TV events after each hold.</p>
-<div class="two">
-<div><label>Release after (ms)</label><input name="volumeReleaseMs" type="number" min="100" max="2000"></div>
-</div>
-<h3>Off guard</h3>
-<p class="note">While the TV is off, repeats AMP_OFF at regular intervals: fixes a lost command or a power on from the original remote. Works only with a dedicated AMP_OFF code (a toggle would switch the device on) and only while WiFi is connected.</p>
-<div class="two">
-<div><label>Off guard</label><select name="guardEnabled"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
-<div><label>Every (minutes)</label><input name="guardMinutes" type="number" min="1" max="240"></div>
-</div>
-<label>Manual power on while the TV is off (Apple Home, web, button, Home Assistant)</label>
-<select name="guardRespectManual"><option value="1">Pause until the TV turns on</option><option value="0">Switch off anyway</option></select>
 <div class="row" style="margin-top:16px"><button class="pri">Save</button></div>
 </form></section>
 
-<section><h2>Apple Home (HomeKit)</h2>
-<p>Setup code: <b class="mono" id="code"></b></p>
-<div id="hkqr" style="display:none"><p class="note">In the Home app, tap + then Add Accessory and scan this code.</p><img id="hkqrimg" alt="Apple Home setup QR code" width="200" height="200" style="background:#fff;padding:8px;border-radius:8px"></div>
+<section id="maintenance"><h2>Maintenance</h2>
 <div class="row">
-<button onclick="act('homekit_unpair','Unpair the device from Apple Home?')">Unpair from Apple Home</button>
-<button onclick="act('homekit_newcode','Generate a new setup code? The device will need to be paired again.')">New setup code</button>
-</div></section>
-
-<section id="matterbox" style="display:none"><h2>Matter (Alexa, Google Home)</h2>
-<p>Status: <b id="mtstate"></b></p>
-<div id="mtpair"><p>Pairing code: <b class="mono" id="mtcode"></b></p>
-<p class="note">In the Alexa app: Devices, +, Add Device, Matter, then scan this code or type the numbers. The device appears as a plug that switches the amplifier on and off.</p>
-<img id="mtqrimg" alt="Matter pairing QR code" width="200" height="200" style="background:#fff;padding:8px;border-radius:8px"></div>
-<div class="row"><button onclick="act('matter_unpair','Remove the device from Alexa and every other Matter app?')">Unpair from Matter</button></div>
-</section>
-
-<section><h2>Maintenance</h2>
-<div class="row">
-<button id="tvforget" onclick="act('tv_forget','Erase the TV authorization?')">Pair the TV again</button>
-<button onclick="act('display_refresh')">Clean display</button>
 <button onclick="act('reboot','Restart?')">Restart</button>
+<button onclick="act('display_refresh')">Clean display</button>
 <button class="bad" onclick="act('wifi_reset','Erase WiFi? The device will open its setup network.')">Change WiFi</button>
 <button class="bad" onclick="act('factory','Erase EVERYTHING and go back to factory settings?')">Factory reset</button>
 </div>
 <h3>Firmware update</h3>
 <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button onclick="upload()">Upload</button></div>
 <p id="fwp" class="note"></p>
+<div id="pwchange" style="display:none"><h3>Change password</h3>
+<p class="note">User <b>admin</b>. Forgot it? Hold BOOT for 10 seconds: WiFi and password are erased.</p>
+<form onsubmit="return savePassword(event)" class="row">
+<input name="pw" type="password" autocomplete="new-password" placeholder="at least 8 characters" style="flex:1;min-width:180px">
+<button class="pri">Save password</button>
+</form></div>
 </section>
 
-<section><h2>Event log</h2><div id="log"></div></section>
-<section><h2>Serial log</h2>
-<p class="note">The last lines written to the USB serial port, as with a cable: Apple Home pairing steps, connection details and errors.</p>
+<section id="logs"><h2>Logs</h2>
+<h3 style="margin-top:0">Events</h3><div id="log"></div>
+<h3>Serial port</h3>
+<p class="note">The last lines written to the USB serial port, as with a cable: pairing steps, connection details and errors.</p>
 <div class="row"><button onclick="showConsole()">Show</button></div>
-<pre id="console" style="display:none;white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto;font-size:12px;margin-top:12px"></pre></section>
-<p class="note" id="ver"></p>
+<pre id="console" style="display:none"></pre></section>
 </main><div id="msg"></div>
 <script>
 const $=id=>document.getElementById(id);
+const fld=n=>document.querySelector('form [name="'+n+'"]');
 const CMDS=['amp_on','amp_off','vol_up','vol_down','mute_on','mute_off','amp_toggle','mute_toggle'];
 const PROTO=['headerMark','headerSpace','oneMark','oneSpace','zeroMark','zeroSpace','trailMark','bits','gapUs','frames','carrierHz','repeatMark','repeatSpace'];
+// Form fields per section: [name, kind] with kind s(tring), n(umber), b(oolean select), p(assword, sent only if typed)
+const TV_FIELDS=[['tvType','s'],['tvHost','s'],['tvPort','n'],['volumeReleaseMs','n'],['guardEnabled','b'],['guardMinutes','n'],['guardRespectManual','b']];
+const HK_FIELDS=[['homekitName','s']];
+const HA_FIELDS=[['mqttEnabled','b'],['mqttHost','s'],['mqttPort','n'],['mqttUser','s'],['mqttPassword','p'],['mqttPrefix','s']];
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',3500)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ok=t=>'<span class="ok">'+t+'</span>',no=t=>'<span class="no">'+t+'</span>';
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
 function ir(cmd){post('/api/ir',{cmd}).then(()=>{toast('Sent');refresh()}).catch(e=>toast(e.message))}
 function act(a,q){if(q&&!confirm(q))return;post('/api/action',{action:a}).then(j=>{toast(j.message||'Done');if(a=='homekit_newcode')setTimeout(load,1500)}).catch(e=>toast(e.message))}
@@ -281,50 +307,45 @@ function applyImport(){if(!imported)return;const codes={};
 
 // ---- settings, status ----
 let tvTypes=[];
-function tvTypeChanged(){const f=$('cfg'),t=tvTypes.find(t=>t.id==f.tvType.value);if(t){f.tvPort.value=t.defaultPort;$('tvforget').style.display=t.hasPairing?'':'none';$('findrow').style.display=t.discovery?'':'none';$('found').innerHTML=''}}
-async function findTv(){const f=$('cfg'),btn=$('findbtn'),box=$('found');btn.disabled=true;box.innerHTML='<p class="note">Searching the network… (about 8 seconds)</p>';
- try{await post('/api/tv/discover',{tvType:f.tvType.value});let r={running:true};
+function tvTypeChanged(){const t=tvTypes.find(t=>t.id==fld('tvType').value);if(t){fld('tvPort').value=t.defaultPort;$('tvforget').style.display=t.hasPairing?'':'none';$('findbtn').style.display=t.discovery?'':'none';$('found').innerHTML=''}}
+async function findTv(){const btn=$('findbtn'),box=$('found');btn.disabled=true;box.innerHTML='<p class="note">Searching the network… (about 8 seconds)</p>';
+ try{await post('/api/tv/discover',{tvType:fld('tvType').value});let r={running:true};
   for(let i=0;i<20&&r.running;i++){await new Promise(x=>setTimeout(x,1000));r=await(await fetch('/api/tv/discover')).json()}
   if(r.running)throw new Error('The search did not finish, try again');
   if(!r.tvs.length){box.innerHTML='<p class="note">No TV found. Check that the TV is on and on the same network, then try again, or type its IP address.</p>';return}
-  box.innerHTML='<p class="note">Tap your TV:</p>'+r.tvs.map((t,i)=>'<button type="button" class="pick" data-i="'+i+'"><b>'+esc(t.name)+'</b><small>'+esc(t.ip)+(t.model?' · '+esc(t.model):'')+' · found via '+esc(t.via)+'</small></button>').join('');
-  box.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{const t=r.tvs[b.dataset.i];f.tvHost.value=t.ip;box.querySelectorAll('.pick').forEach(x=>x.classList.remove('pri'));b.classList.add('pri');toast('Selected '+t.ip+': press Save')})}
+  box.innerHTML='<p class="note">Tap your TV, then Save:</p>'+r.tvs.map((t,i)=>'<button type="button" class="pick" data-i="'+i+'"><b>'+esc(t.name)+'</b><small>'+esc(t.ip)+(t.model?' · '+esc(t.model):'')+' · found via '+esc(t.via)+'</small></button>').join('');
+  box.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{const t=r.tvs[b.dataset.i];fld('tvHost').value=t.ip;box.querySelectorAll('.pick').forEach(x=>x.classList.remove('pri'));b.classList.add('pri');toast('Selected '+t.ip+': press Save')})}
  catch(err){box.innerHTML='';toast(err.message)}finally{btn.disabled=false}}
-async function load(){const s=await (await fetch('/api/settings')).json();const f=$('cfg');
- tvTypes=s.tvTypes;f.tvType.innerHTML=tvTypes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');f.tvType.value=s.tvType;
- const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';$('findrow').style.display=tt&&tt.discovery?'':'none';
- for(const k of ['tvHost','tvPort','homekitName','volumeReleaseMs','mqttHost','mqttPort','mqttUser','mqttPrefix','guardMinutes'])f[k].value=s[k];
- f.guardEnabled.value=s.guardEnabled?'1':'0';f.guardRespectManual.value=s.guardRespectManual?'1':'0';
- f.mqttEnabled.value=s.mqttEnabled?'1':'0';fillDevice(s.device);$('devname').textContent=s.device.name;
+async function load(){const s=await (await fetch('/api/settings')).json();
+ tvTypes=s.tvTypes;fld('tvType').innerHTML=tvTypes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');
+ for(const [n,k] of [...TV_FIELDS,...HK_FIELDS,...HA_FIELDS]){if(k=='p')continue;fld(n).value=k=='b'?(s[n]?'1':'0'):s[n]}
+ const tt=tvTypes.find(t=>t.id==s.tvType);$('tvforget').style.display=tt&&tt.hasPairing?'':'none';$('findbtn').style.display=tt&&tt.discovery?'':'none';
+ fillDevice(s.device);$('devname').textContent=s.device.name;
  $('t_amp_toggle').style.display=s.device.codes.amp_toggle==null?'none':'';$('t_mute_toggle').style.display=s.device.codes.mute_toggle==null?'none':'';
- $('code').textContent=s.homekitCode.replace(/(\d{3})(\d{2})(\d{3})/,'$1-$2-$3');$('ver').textContent='Firmware '+s.version}
-async function save(e){e.preventDefault();const f=$('cfg');const b={};
- for(const k of ['tvType','tvHost','homekitName','mqttHost','mqttUser','mqttPrefix'])b[k]=f[k].value.trim();
- b.mqttEnabled=f.mqttEnabled.value=='1';if(f.mqttPassword.value)b.mqttPassword=f.mqttPassword.value;
- for(const k of ['tvPort','mqttPort','volumeReleaseMs','guardMinutes'])b[k]=parseInt(f[k].value);
- b.guardEnabled=f.guardEnabled.value=='1';b.guardRespectManual=f.guardRespectManual.value=='1';
- try{const j=await post('/api/settings',b);f.mqttPassword.value='';toast(j.reboot?'Saved, restarting…':'Saved')}catch(err){toast(err.message)}return false}
+ $('code').textContent=s.homekitCode.replace(/(\d{3})(\d{2})(\d{3})/,'$1-$2-$3');$('ver').textContent='firmware '+s.version}
+async function saveForm(e,fields){e.preventDefault();const b={};
+ for(const [n,k] of fields){const v=fld(n).value;
+  if(k=='s')b[n]=v.trim();else if(k=='n'){b[n]=parseInt(v);if(isNaN(b[n])){toast('Invalid value: '+n);return false}}else if(k=='b')b[n]=v=='1';else if(v)b[n]=v}
+ try{const j=await post('/api/settings',b);if(fld('mqttPassword'))fld('mqttPassword').value='';toast(j.reboot?'Saved, restarting…':'Saved')}catch(err){toast(err.message)}return false}
 async function showConsole(){try{const r=await fetch('/api/console');if(!r.ok)throw new Error(r.statusText);const c=$('console');c.textContent=await r.text()||'(empty)';c.style.display='block';c.scrollTop=c.scrollHeight}catch(e){toast(e.message)}}
 async function refresh(){try{const s=await (await fetch('/api/status')).json();
  $('amp').textContent=!s.ampOn?'Off':s.muted?'Muted':'On';
  $('vol').textContent=s.tvVolume>=0?s.tvVolume:'—';
- $('tv').innerHTML=!s.tvConfigured?'<span class="no">Not configured</span>':s.tvConnected?'<span class="ok">On</span>':s.tvPairingPrompt?'Accept on the TV':'Off';
- if(s.matter){$('matterbox').style.display='';$('mtstate').innerHTML=s.matter.paired?'<span class="ok">Paired</span>':'<span class="no">Not paired</span>';$('mtcode').textContent=s.matter.code;$('mtpair').style.display=s.matter.paired?'none':'';if(!s.matter.paired&&!$('mtqrimg').src)$('mtqrimg').src='/api/matter/qr.svg'}
- $('hk').innerHTML=s.homekitPaired?'<span class="ok">Paired</span>':'<span class="no">Not paired</span>';
+ $('tv').innerHTML=!s.tvConfigured?no('Not configured'):s.tvConnected?ok('On'):s.tvPairingPrompt?'Accept on the TV':'Off';
+ const hk=s.homekitPaired?ok('Paired'):no('Not paired');$('hk').innerHTML=hk;$('hkstate').innerHTML=hk;
  if(s.homekitPaired!=window._hkp){window._hkp=s.homekitPaired;$('hkqr').style.display=s.homekitPaired?'none':'';if(!s.homekitPaired)$('hkqrimg').src='/api/homekit/qr.svg?'+Date.now()}
- showPassword(s.passwordSet);
- $('mq').innerHTML=s.mqtt=='connected'?'<span class="ok">Connected</span>':s.mqtt=='disconnected'?'<span class="no">Not connected</span>':'Disabled';
- $('net').textContent='IP '+s.ip+' · '+s.hostname+' · RSSI '+s.rssi+' dBm · free memory '+Math.round(s.heap/1024)+' KB · up '+Math.round(s.uptime/60)+' min';
+ if(s.matter){for(const id of ['matter','mttile','navmatter'])$(id).style.display='';
+  const mt=s.matter.paired?ok('Paired'):no('Not paired');$('mt').innerHTML=mt;$('mtstate').innerHTML=mt;$('mtcode').textContent=s.matter.code;
+  $('mtpair').style.display=s.matter.paired?'none':'';$('mtpaired').style.display=s.matter.paired?'':'none';
+  if(!s.matter.paired&&!$('mtqrimg').getAttribute('src'))$('mtqrimg').src='/api/matter/qr.svg'}
+ $('pwbox').style.display=s.passwordSet?'none':'';$('pwchange').style.display=s.passwordSet?'':'none';
+ $('mq').innerHTML=s.mqtt=='connected'?ok('Connected'):s.mqtt=='disconnected'?no('Not connected'):'Disabled';
+ $('net').textContent='IP '+s.ip+' · '+s.hostname+' · WiFi '+s.rssi+' dBm · free memory '+Math.round(s.heap/1024)+' KB · up '+Math.round(s.uptime/60)+' min';
  $('log').textContent=s.log.join('\n');$('log').scrollTop=1e9}catch(e){}}
 function upload(){const f=$('fw').files[0];if(!f)return;if(!confirm('Install '+f.name+'?'))return;const x=new XMLHttpRequest();
  x.upload.onprogress=e=>$('fwp').textContent='Uploading '+Math.round(e.loaded*100/e.total)+'%';
  x.onload=()=>$('fwp').textContent=x.status==200?'Installed, restarting…':'Error: '+x.responseText;
  const d=new FormData();d.append('firmware',f);x.open('POST','/update');x.setRequestHeader('X-Bridge','1');x.send(d)}
-let pwSet=null;
-function showPassword(set){if(set===pwSet)return;pwSet=set;
- $('pwtitle').textContent=set?'Change password':'Set a password';
- $('pwnote').innerHTML=set?'User <b>admin</b>. To recover it, hold BOOT for 10 seconds: WiFi and password are erased.'
-  :'<span class="no">Until you set a password, no setting can be changed.</span> User: <b>admin</b>.'}
 async function savePassword(e){e.preventDefault();const i=e.target.pw;
  try{await post('/api/password',{password:i.value});i.value='';toast('Password saved: the browser will ask for it on the next request')}catch(err){toast(err.message)}return false}
 load();refresh();setInterval(refresh,2000);

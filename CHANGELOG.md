@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+* Web interface reorganized, one section per topic with a navigation bar: TV, Amplifier IR, Apple Home, Alexa (Matter), Home Assistant (now its own section, with its own Save), Maintenance and Logs. The Matter pairing code stays visible after pairing.
 * Once Matter is paired, Bluetooth is turned off to free internal memory; it comes back after "Unpair from Matter".
 * Volume commands no longer block the main loop: IR frames go out in the background.
 
