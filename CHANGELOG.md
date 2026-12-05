@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-05
+
 ### Added
 
 * Watchdog: if the main loop stops for a minute, the bridge restarts by itself instead of staying stuck. After such a restart, or a crash, the event log says which part was running ("Previous restart: watchdog, the bridge was stuck, in TV").
@@ -78,7 +80,8 @@ First public release. It builds and every part has been checked on a computer, b
 * Protections: required password, CSRF, DNS rebinding, random setup network password.
 * Support for the Waveshare ESP32-S3-ePaper-1.54 V1 and V2 boards.
 
-[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/netrace/tv-ir-bridge-esp32/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/netrace/tv-ir-bridge-esp32/releases/tag/v0.9.0
