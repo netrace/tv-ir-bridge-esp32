@@ -70,10 +70,21 @@ static void stopBluetooth() {
   logEvent("Matter: paired, Bluetooth off");
 }
 
-// A command from Alexa or another Matter controller.
+// A command from Alexa or another Matter controller. It arrives on the Matter
+// task: only record it, matterLoop() applies it from loop(), because ampPower()
+// also updates HomeKit, and HomeSpan must only be called from its own task.
+static volatile int8_t pendingPower = -1;  // -1 none, 0 off, 1 on
+
 static bool onPlug(bool on) {
-  if (stateGet().ampOn != on) ampPower(on, FROM_MATTER);
+  pendingPower = on ? 1 : 0;
   return true;
+}
+
+void matterLoop() {
+  int8_t p = pendingPower;
+  if (p < 0) return;
+  pendingPower = -1;
+  if (stateGet().ampOn != (p == 1)) ampPower(p == 1, FROM_MATTER);
 }
 
 void matterBegin() {

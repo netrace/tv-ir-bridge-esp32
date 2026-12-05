@@ -1,6 +1,7 @@
 #include "updater.h"
 
 #include <HTTPClient.h>
+#include <HomeSpan.h>
 #include <NetworkClientSecure.h>
 #include <Update.h>
 #include <WiFi.h>
@@ -112,7 +113,23 @@ void install() {
     } else if (!Update.begin(size)) {
       error = String("no room for the update: ") + Update.errorString();
     } else {
-      size_t written = Update.writeStream(*http.getStreamPtr());
+      // Copy in blocks, feeding the watchdog: a download takes tens of seconds.
+      NetworkClient *stream = http.getStreamPtr();
+      static uint8_t block[2048];
+      size_t written = 0;
+      uint32_t lastData = millis();
+      while (written < (size_t)size && millis() - lastData < 20000) {
+        homeSpan.resetWatchdog();
+        size_t n = stream->available();
+        if (!n) {
+          delay(2);
+          continue;
+        }
+        n = stream->readBytes(block, n < sizeof(block) ? n : sizeof(block));
+        if (Update.write(block, n) != n) break;
+        written += n;
+        lastData = millis();
+      }
       if (written != (size_t)size || !Update.end(true)) {
         error = String("download failed: ") + Update.errorString();
         Update.abort();

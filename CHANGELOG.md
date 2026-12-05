@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+* Watchdog: if the main loop stops for a minute, the bridge restarts by itself instead of staying stuck. After such a restart, or a crash, the event log says which part was running ("Previous restart: watchdog, the bridge was stuck, in TV").
+
+### Fixed
+
+* Commands from Alexa (Matter) were applied on the Matter task and also updated HomeKit from there; HomeSpan must only be called from the main loop. They are now applied from the main loop.
+* The firmware download of an update feeds the watchdog.
+
 ## [0.10.1] - 2026-12-04
 
 ### Changed

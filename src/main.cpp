@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_random.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
 #include <mbedtls/platform.h>
 #include <mdns.h>
 #include <nvs.h>
@@ -198,6 +199,35 @@ static void *tlsCalloc(size_t n, size_t size) {
 
 static void tlsFree(void *p) { heap_caps_free(p); }
 
+// "Black box": the part of loop() running now, kept across a restart (RTC
+// memory is not cleared by a reset), so that after a watchdog restart the
+// event log can say where the bridge was stuck.
+enum Stage : uint8_t { ST_HOMESPAN = 1, ST_MATTER, ST_TV, ST_VOLUME, ST_DISCOVERY, ST_WEB, ST_MQTT, ST_GUARD, ST_UPDATE, ST_BUTTON, ST_NETWORK };
+static const char *const STAGE_NAMES[] = {"?", "HomeKit", "Matter", "TV", "volume", "TV discovery", "web", "MQTT", "off guard", "updates", "button", "network"};
+RTC_NOINIT_ATTR static uint32_t blackBoxMagic;
+RTC_NOINIT_ATTR static uint8_t blackBoxStage;
+static const uint32_t BLACK_BOX_MAGIC = 0x7B1D6E01;
+static inline void stage(Stage s) { blackBoxStage = s; }
+
+static void logRestartReason() {
+  esp_reset_reason_t r = esp_reset_reason();
+  const char *why = nullptr;
+  switch (r) {
+    case ESP_RST_TASK_WDT: why = "watchdog, the bridge was stuck"; break;
+    case ESP_RST_INT_WDT: why = "interrupt watchdog"; break;
+    case ESP_RST_WDT: why = "watchdog"; break;
+    case ESP_RST_PANIC: why = "crash"; break;
+    case ESP_RST_BROWNOUT: why = "power supply too weak (brownout)"; break;
+    default: break;
+  }
+  if (why) {
+    uint8_t st = blackBoxMagic == BLACK_BOX_MAGIC ? blackBoxStage : 0;
+    logEvent("Previous restart: %s, in %s", why, STAGE_NAMES[st < sizeof(STAGE_NAMES) / sizeof(*STAGE_NAMES) ? st : 0]);
+  }
+  blackBoxMagic = BLACK_BOX_MAGIC;
+  blackBoxStage = 0;
+}
+
 // Once, after everything started: free memory and settings space.
 static void logResources() {
   nvs_stats_t nvs;
@@ -291,9 +321,14 @@ void setup() {
   (new AmpTelevision())->addLink(input)->addLink(speaker);
 
   logEvent("Started, firmware %s", FW_VERSION);
+  logRestartReason();
+  // If loop() stops for a minute (a blocking call that never returns), the
+  // task watchdog restarts the board instead of leaving it stuck.
+  homeSpan.enableWatchdog(60);
 }
 
 void loop() {
+  stage(ST_HOMESPAN);
   homeSpan.poll();
   if (portalPending && !portalActive()) portalBegin(AP_SSID, apPassword);
   if (portalActive()) {
@@ -305,8 +340,11 @@ void loop() {
   static bool matterStarted = false;
   if (!matterStarted && WiFi.status() == WL_CONNECTED) {
     matterStarted = true;
+    stage(ST_MATTER);
     matterBegin();
   }
+  stage(ST_MATTER);
+  matterLoop();
   static uint32_t resourcesAt = 0;
   if (matterStarted && !resourcesAt) {
     resourcesAt = millis();
@@ -314,13 +352,22 @@ void loop() {
     resourcesAt = 1;  // logged
     logResources();
   }
+  stage(ST_TV);
   tvLoop();
+  stage(ST_VOLUME);
   ampVolumeLoop();  // right after the TV events, for the lowest delay
+  stage(ST_DISCOVERY);
   tvDiscoveryLoop();
+  stage(ST_WEB);
   webLoop();
+  stage(ST_MQTT);
   mqttLoop();
+  stage(ST_GUARD);
   ampGuardLoop();
+  stage(ST_UPDATE);
   updaterLoop();
+  stage(ST_BUTTON);
   buttonLoop();
+  stage(ST_NETWORK);
   networkWatch();
 }
