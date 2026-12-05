@@ -346,6 +346,10 @@ Today only with LG webOS TVs. The TV is a pluggable integration, though: adding 
 
 Reports and contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md). Code structure, checking tools and how to add a TV are in [docs/development.md](docs/development.md).
 
+## Credits
+
+Developed with the help of [Claude Code](https://claude.com/claude-code).
+
 ## License
 
 [GNU General Public License v3.0 or later](LICENSE). Third party libraries and code, with their licenses, are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
