@@ -1,4 +1,4 @@
-# TV IR Bridge
+# TV IR Bridge: control your amplifier with the LG TV remote, no HDMI-CEC needed
 
 [![Build](https://github.com/netrace/tv-ir-bridge-esp32/actions/workflows/build.yml/badge.svg)](https://github.com/netrace/tv-ir-bridge-esp32/actions/workflows/build.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue.svg)](LICENSE)
@@ -6,7 +6,7 @@
 
 **Turn on the TV and the amplifier turns on too. Press volume up on the TV remote and the amplifier volume goes up.**
 
-TV IR Bridge is firmware for the **Waveshare ESP32-S3-ePaper-1.54** board that keeps an infrared controlled amplifier in sync with your TV: power, volume and mute. It also makes the amplifier controllable from **Apple Home** and, optionally, **Home Assistant**, and shows its status on a small e-Paper display.
+TV IR Bridge is open source firmware for the **Waveshare ESP32-S3-ePaper-1.54** board that keeps an infrared controlled amplifier in sync with your TV: power, volume and mute. It also makes the amplifier controllable from **Apple Home**, **Alexa** and Google Home (**Matter**) and, optionally, **Home Assistant**, and shows its status on a small e-Paper display.
 
 It was built for a Cambridge Audio 540R connected to an LG TV, but the amplifier is configured from the browser (ready made profiles or import from a `lircd.conf` file) and the TV is a pluggable integration.
 
@@ -14,10 +14,23 @@ It was built for a Cambridge Audio 540R connected to an LG TV, but the amplifier
   <img src="docs/display.png" width="760" alt="The e-Paper display screens: WiFi setup with QR code, Apple Home pairing with QR code, TV volume, muted, amplifier off">
 </p>
 
-> **Project status: version 0.9, first public release.** The firmware builds and every part has been checked on a computer (see the "Checked" column below), but it has not been tried on a real board yet. If you try it, please share how it went in the [issues](https://github.com/netrace/tv-ir-bridge-esp32/issues).
+> **Project status:** in daily use with a Waveshare V2 board, an LG webOS TV and a Cambridge Audio 540R on its Control Bus input, paired with Apple Home and with Alexa on an Echo Show. The "Checked" column below says how each feature was tested. If you try it with other devices, please share how it went in the [issues](https://github.com/netrace/tv-ir-bridge-esp32/issues).
+
+## The problem it solves
+
+Many good stereo amplifiers and older AV receivers have no HDMI, or no HDMI-CEC / ARC. You connect the TV with an optical (Toslink) or analog cable and then:
+
+* the TV remote does not change the amplifier volume, because the optical output has a fixed level;
+* the amplifier does not turn on and off with the TV;
+* you end up with two remotes, or a universal remote that has to be pointed at both.
+
+TV IR Bridge fixes this without replacing anything. It listens to the TV over WiFi and sends the amplifier the same infrared commands as its own remote: **turn on the TV and the amplifier turns on; press volume or mute on the TV remote and the amplifier follows**. It works with the TV's own remote, including the LG Magic Remote, and with every app that changes the TV volume.
+
+It fits amplifiers with an infrared remote using NEC, NECx or Sony codes, which covers most brands (Cambridge Audio, NAD, Marantz, Denon, Yamaha, Rotel and many others): codes are ready for the Cambridge Audio 540R, and for other models they can be imported from a `lircd.conf` file or typed in.
 
 ## Contents
 
+* [The problem it solves](#the-problem-it-solves)
 * [How it works](#how-it-works)
 * [What's in and what's not](#whats-in-and-whats-not)
 * [What you need](#what-you-need)
@@ -26,6 +39,7 @@ It was built for a Cambridge Audio 540R connected to an LG TV, but the amplifier
 * [First start](#first-start)
 * [Web interface](#web-interface)
 * [Apple Home](#apple-home)
+* [Alexa and Google Home](#alexa-and-google-home)
 * [Home Assistant](#home-assistant)
 * [Other amplifiers](#other-amplifiers)
 * [Off guard](#off-guard)
@@ -46,21 +60,21 @@ The bridge connects to the TV over WiFi and listens to its events. When the TV t
 
 | Feature | Checked |
 | --- | --- |
-| TV on and off → amplifier on and off | build only ¹ |
-| TV volume up, down and mute → amplifier | build only ¹ |
+| TV on and off → amplifier on and off | real hardware |
+| TV volume up, down and mute → amplifier, held volume key | real hardware |
 | IR signal identical to lircd 0.9.4c | on a PC: pulse train compared |
 | Direct output (Control Bus, no carrier) or modulated (LED, IR Emitter In) | on a PC |
-| Apple Home: power, plus volume and mute from the Control Center Remote | build only |
-| Apple Home pairing with a QR code on the display | on a PC: screen rendered from the code |
+| Apple Home: power, plus volume and mute from the Control Center Remote | real hardware |
+| Alexa and Google Home through Matter: power | real hardware (Alexa, Echo Show) |
+| Apple Home and Matter pairing with QR codes on the display and in the web interface | real hardware |
 | e-Paper display with 12 screens | on a PC: previews rendered from the code |
 | Web interface, phone friendly, light and dark theme | browser, with simulated data |
 | Configurable amplifiers: profiles, `lircd.conf` import, toggle codes | browser, with real and test lircd files |
 | Home Assistant over MQTT with discovery | on a PC: payloads and templates checked |
 | Off guard while the TV is off | build only |
-| Firmware update from the browser | build only |
+| Firmware update from the browser | real hardware |
+| Update check against the GitHub releases, install with a button or automatically | real hardware (check); install: build only |
 | Password, CSRF and DNS rebinding protection | browser (page side) |
-
-¹ The webOS protocol is the same as in the Node.js project this one comes from, which worked with the same TV.
 
 ### Not supported
 
@@ -201,6 +215,14 @@ Home warns that the accessory is not certified: every do it yourself HomeKit acc
 
 HomeKit has no place for a link, so the address of the web interface is shown in the accessory details, as its **Model** (`http://tv-ir-bridge.local`).
 
+## Alexa and Google Home
+
+Through **Matter**, the amplifier shows up in Alexa, Google Home and other Matter apps as a **plug**: "Alexa, turn on the amplifier". It works next to Apple Home.
+
+* Pair it from the Alexa app: Devices, +, Add Device, Matter, then scan the QR code or type the code shown in the **Alexa (Matter)** section of the web interface.
+* Volume and mute are not available through Matter: Alexa does not support the Matter speaker type. For volume, Alexa routines can use the IR commands through Home Assistant.
+* The firmware uses the Matter test credentials of the Arduino library: fine for personal use, and Alexa accepts them, but the pairing code is the same for every board until it is paired. Once paired, Bluetooth is turned off and no new pairing is accepted until "Unpair from Matter".
+
 ## Home Assistant
 
 Optional and disabled by default. You need an MQTT broker, usually the **Mosquitto broker** add-on with the **MQTT** integration.
@@ -260,6 +282,30 @@ So that it never switches the amplifier off when it should not:
 The bridge is meant for a home network: the interface uses plain HTTP and **must not be exposed to the Internet**. Known limits, and how to report a vulnerability, are in [SECURITY.md](SECURITY.md).
 
 ## FAQ
+
+<details>
+<summary>Can I control my amplifier volume with the LG TV remote without HDMI-CEC?</summary>
+
+Yes, that is what this project does. The TV tells the bridge over WiFi that its volume changed, and the bridge sends the volume up or down infrared command to the amplifier. The amplifier can be connected to the TV with an optical or analog cable; HDMI is not needed.
+</details>
+
+<details>
+<summary>Can the amplifier turn on and off with the TV when it is connected by optical cable?</summary>
+
+Yes. The bridge sees the TV power state (also in Quick Start+ standby) and sends the amplifier power commands. If the TV is turned off and quickly on again, nothing is sent, and an optional off guard repeats the off command while the TV stays off.
+</details>
+
+<details>
+<summary>Does it work with my amplifier?</summary>
+
+If your amplifier has an infrared remote using NEC, NECx or Sony codes (most brands do) and you can find its codes, usually as a `lircd.conf` file in the [LIRC remotes database](https://lirc-remotes.sourceforge.net/remotes-table.html), yes. The bridge drives it through a wired control input or an infrared LED. RC5, RC6 and raw code remotes are not supported yet.
+</details>
+
+<details>
+<summary>Does it work with Samsung, Sony or Philips TVs?</summary>
+
+Not yet: only LG webOS TVs are supported. The TV is a pluggable integration, see [Development](docs/development.md#adding-a-tv-type).
+</details>
 
 <details>
 <summary>The amplifier does not respond</summary>
